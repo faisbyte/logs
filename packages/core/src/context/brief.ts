@@ -20,7 +20,7 @@ const parent = (path: string) => (path.includes('/') ? path.slice(0, path.lastIn
  * How close an item path is to a queried path (D88): 0 inside it (or a folder holding it), 1 in the same folder as it,
  * 2 elsewhere under its nearest parent folder, null not near it. A top-level query has no parent to widen to.
  */
-function closeness(path: string, query: string): number | null {
+export function closeness(path: string, query: string): number | null {
   const [p, q] = [normalise(path), normalise(query)];
   if (within(p, q) || within(q, p)) return 0;
   const folder = parent(q);

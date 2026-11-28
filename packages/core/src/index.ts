@@ -119,3 +119,4 @@ export { flagSession, replyToFlag, settleFlag, type FlagChange, type FlagResult 
 export type { CostAccount, CostCommit, CostConfig, CostFlag, CostPrice, CostRecord, CostStore, FlagNote, NewFlag, Place } from './cost/store.js';
 export { COST_NOTICE } from './cost/notice.js';
 export { backtest, daysBetween, forecastFor, forecastRange, repoForecast, setBudget, type Accuracy, type BudgetStatus, type DayTotal, type PeriodForecast, type Range, type RepoForecast, type RepoForecastResult } from './cost/forecast.js';
+export { teamLog, TEAM_LOG_NOTE, type TeamLogOptions } from './context/team-log.js';
