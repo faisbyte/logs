@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { CostSessions } from '~/components/cost-sessions';
 import { CostBreakdown, CostTotals } from '~/components/cost-summary';
+import { ForecastPanel } from '~/components/forecast-panel';
 import { SectionHeader } from '~/components/section-header';
 import { api, ApiError, viewer } from '~/lib/api';
 import { flagSession, replyToFlag, settleFlag } from '~/lib/cost-actions';
@@ -23,6 +24,8 @@ export default async function CostPage({ searchParams }: { searchParams: Promise
   const period = costPeriod(search, new Date());
   const sprints = await api.sprints(me.repoId);
   const report = await api.cost(me.repoId, period).catch((err: unknown) => (err instanceof ApiError ? err : Promise.reject(err)));
+  // The forecast is for people with cost access (D110); a developer's own view has none.
+  const forecast = me.costAccess === 'all' ? await api.forecast(me.repoId).catch((err: unknown) => (err instanceof ApiError ? err : Promise.reject(err))) : null;
 
   const href = (over: CostSearch) => {
     const params = Object.entries({ ...period, developer: search.developer, place: search.place, ...over }).filter((e): e is [string, string] => Boolean(e[1]));
@@ -37,6 +40,14 @@ export default async function CostPage({ searchParams }: { searchParams: Promise
         title={all ? 'AI cost' : 'Your AI cost'}
         line={all ? 'What AI development cost on this repo, by developer, day and session. Developers see their own rows exactly as you do.' : 'Your own AI cost, exactly as managers and POs with cost access see it.'}
       />
+
+      {forecast instanceof ApiError ? (
+        <p role="alert" className="text-amber mt-6 text-sm">{forecast.message}</p>
+      ) : forecast ? (
+        <div className="mt-8 max-w-4xl">
+          <ForecastPanel result={forecast} />
+        </div>
+      ) : null}
 
       <form method="get" className="border-line mt-8 grid max-w-4xl gap-4 rounded-lg border p-4 sm:grid-cols-[1fr_auto_1fr_1fr_auto] sm:items-end">
         <div>

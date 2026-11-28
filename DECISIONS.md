@@ -1659,3 +1659,31 @@ Option B. Logout that really revokes and a 12-hour blast radius are worth one sm
 - **Alternatives:**
   - **Per-developer forecasts for the developer only.** Possible later, as part of `sprintdigest cost`.
   - **Budget alerts by email or Slack.** Left for later, once the forecasts are shown to be accurate.
+
+## D111. How the repository forecast is built
+
+- **Date:** 2026-11-29
+- **Decision:** Phase 13 is built as D110 planned, with the owner's choices:
+  - It covers everything the repo's registered developers spend.
+  - It forecasts the rest of the month and of the sprint under way.
+  - The range holds 80% of simulated totals.
+  - It waits for 28 days of tracking before showing anything.
+- **Method:**
+  - The forecast reads the last 56 days of the developers registered now.
+  - Each day ahead is filled with a past day of the same kind, weekday or weekend, over 2,000 runs. The runs are seeded by repo and date, so the page reads the same all day.
+  - Days are UTC. Spending before today counts as spent, and today is forecast.
+- **Found while testing:**
+  - Drawing days straight from history gave ranges that were too narrow. On made-up uneven spending (some days with none, a few big ones), the "80%" range caught the real total only about 6 times in 10.
+  - The cause: a few weeks of history only estimate the typical day.
+  - The fix: each run first redraws its own history, then draws the days ahead from that.
+  - Over 12 made-up teams, the 80% range now catches the real total 75% of the time, and the 90% range 88%. A test holds the 80% figure at or above 72%, and fails against the method without the fix.
+- **The check:** a 4-week forecast is made from every week with enough history before and after it (up to 26 of them) and compared with what happened. This is instead of calendar months, which would give evidence only after 2 months.
+  - With at least 4 checks and under 7 in 10 inside their range, the range widens to 90% and the page says so.
+- **Kept out:**
+  - Developers can't see the forecast (403), and it holds no developer's name, id or figure.
+  - Viewing it isn't audited, because it holds no data about any one person.
+  - The budget is stated as within, might go over, likely to go over, or already over, with no advice.
+- **Known limits:**
+  - Days before agents were set up count as zero, which pulls forecasts down and widens the range for up to 8 weeks.
+  - A sudden change in how the team works shows up only as wider ranges and missed checks.
+  - Calibration was measured on made-up data. Real accuracy is 13.6.

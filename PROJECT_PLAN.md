@@ -325,33 +325,33 @@ Managers and POs can see at any time what AI development cost per developer. It 
 A forecast of a repo's AI cost for the rest of the month and the current sprint, shown as a range. It's built on Phase 12's records, is for people with cost access, and is never broken down by developer. It is arithmetic on recorded costs, with no model calls, so it costs nothing to run. Steps are done in order.
 
 **13.1 Decide what is forecast**
-- [ ] What counts as the repo's cost: everything its registered developers spend (closest to the bill), or only work in this repo. Recommended: the first, with this repo's share shown inside it.
-- [ ] The periods: the rest of the calendar month, and the rest of the current sprint when one is set.
-- [ ] How wide the range is: recommended 80%, meaning the real total should land inside it about 4 times in 5.
-- [ ] How much history is needed before a forecast is shown: recommended 4 weeks of tracking. Until then it says "not enough data yet".
+- [x] What counts as the repo's cost: everything its registered developers spend (closest to the bill), or only work in this repo. Recommended: the first, with this repo's share shown inside it.
+- [x] The periods: the rest of the calendar month, and the rest of the current sprint when one is set.
+- [x] How wide the range is: recommended 80%, meaning the real total should land inside it about 4 times in 5.
+- [x] How much history is needed before a forecast is shown: recommended 4 weeks of tracking. Until then it says "not enough data yet".
 
 **13.2 The forecast (test-first, made-up data)**
-- [ ] Daily totals from the cost records, with prices as they were on each day.
-- [ ] A central estimate from recent days (recommended: the last 8 weeks), weighted so weekdays and weekends each follow their own pattern.
-- [ ] A range from replaying past days at random many times (resampling), so it reflects how uneven real spending is. No statistics library is needed.
-- [ ] Days with no work (holidays, weekends) count as zero. Days before tracking started don't count at all.
-- [ ] Changes in the team: a developer added or removed partway through. Recommended: forecast from the developers registered now, and say so.
-- [ ] Spending so far plus the forecast for the remaining days gives the month or sprint total.
+- [x] Daily totals from the cost records, with prices as they were on each day.
+- [x] A central estimate from recent days (recommended: the last 8 weeks), weighted so weekdays and weekends each follow their own pattern.
+- [x] A range from replaying past days at random many times (resampling), so it reflects how uneven real spending is. No statistics library is needed.
+- [x] Days with no work (holidays, weekends) count as zero. Days before tracking started don't count at all.
+- [x] Changes in the team: a developer added or removed partway through. Recommended: forecast from the developers registered now, and say so.
+- [x] Spending so far plus the forecast for the remaining days gives the month or sprint total.
 
 **13.3 Check it against the past**
-- [ ] A backtest: forecast each past month from what was known at its start, then compare with what happened.
-- [ ] Two numbers kept with every forecast: how often the real total fell inside the range, and the typical miss in dollars.
-- [ ] If the range catches the real total much less than 4 times in 5, widen it before showing it to anyone.
+- [x] A backtest: forecast each past 4 weeks from what was known at their start, every week, then compare with what happened (D111: weekly windows give evidence sooner than months).
+- [x] Two numbers kept with every forecast: how often the real total fell inside the range, and the typical miss in dollars.
+- [x] If the range catches the real total much less than 4 times in 5, widen it before showing it to anyone.
 
 **13.4 Budgets (optional, per repo)**
-- [ ] The admin sets a monthly budget: `sprintdigest-server cost budget --repo <repo> --usd <n>|none`.
-- [ ] The forecast then reads "on track for $X to $Y of your $Z budget". Whether the budget is likely to be exceeded is stated plainly, with no advice attached.
+- [x] The admin sets a monthly budget: `sprintdigest-server cost budget --repo <repo> --usd <n>|none`.
+- [x] The forecast then reads "on track for $X to $Y of your $Z budget". Whether the budget is likely to be exceeded is stated plainly, with no advice attached.
 
 **13.5 Where it shows**
-- [ ] API: `GET /v1/cost/forecast`, for readers with cost access only, refusing others as the cost report does (D102 role matrix).
-- [ ] Dashboard: a forecast panel at the top of the Cost page, with the range, the budget line, how accurate past forecasts were, and the "estimate" and subscription wording from Phase 12.
-- [ ] Admin CLI: `sprintdigest-server cost forecast --repo <repo>`.
-- [ ] Audit: viewing a forecast is not logged separately. It holds no developer's data.
+- [x] API: `GET /v1/cost/forecast`, for readers with cost access only, refusing others as the cost report does (D102 role matrix).
+- [x] Dashboard: a forecast panel at the top of the Cost page, with the range, the budget line, how accurate past forecasts were, and the "estimate" and subscription wording from Phase 12.
+- [x] Admin CLI: `sprintdigest-server cost forecast --repo <repo>`.
+- [x] Audit: viewing a forecast is not logged separately. It holds no developer's data.
 
 **13.6 Try it on real data**
 - [ ] After at least 4 weeks of real tracking: run the backtest, record the result in DECISIONS.md, and adjust 13.1's choices if needed.
@@ -359,6 +359,7 @@ A forecast of a repo's AI cost for the rest of the month and the current sprint,
 **Not in this phase:** forecasts per developer shown to managers, plan or model recommendations, budget alerts by email or Slack, per-ticket forecasts, machine-learning models.
 
 **Done when:** someone with cost access sees a month and sprint forecast for their repo as a range, with a budget line when a budget is set; developers' individual figures appear nowhere in it; and a backtest on at least 4 weeks of real data shows how often the range was right.
+**Status:** Built and tested on made-up data (D111). Outstanding: 13.6, the check on real data.
 
 ---
 

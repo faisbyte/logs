@@ -44,10 +44,14 @@ test('a manager sees cost by developer, day and session, with commits, and no pr
   await page.getByRole('link', { name: 'Outside company repos' }).click();
   await expect(rows(page)).toHaveCount(2);
   await expect(rows(page).nth(1)).toContainText('Bob');
+  // Each click loads a new page: wait for it before the next click, or the click can land on the page before.
   await page.getByRole('link', { name: 'Everywhere' }).click();
+  await expect(page).not.toHaveURL(/place=/);
   await page.getByRole('link', { name: 'Alice', exact: true }).click();
+  await expect(page).toHaveURL(/developer=alice/);
   await expect(rows(page)).toHaveCount(3);
   await page.getByRole('link', { name: 'Show everyone' }).click();
+  await expect(page).not.toHaveURL(/developer=/);
   await expect(rows(page)).toHaveCount(5);
 });
 
@@ -88,6 +92,22 @@ for (const theme of ['dark', 'light'] as const) {
     }
   });
 }
+
+test('a manager sees the forecast for the month as a range with the budget; a developer sees no forecast', async ({ page }) => {
+  await signIn(page, seed().manager);
+  await page.goto('/cost');
+  const panel = page.getByRole('region', { name: 'Forecast' });
+  await expect(panel.getByRole('heading', { name: 'This month' })).toBeVisible();
+  await expect(panel.getByText(/^\$[\d,.]+ to \$[\d,.]+$/).first()).toBeVisible();
+  await expect(panel.getByText(/the \$400\.00 budget$/)).toBeVisible();
+  await expect(panel.getByText(/Past 4-week forecasts landed in their range \d+ of \d+ times\./)).toBeVisible();
+  expect(await panel.innerText()).not.toMatch(/alice|bob/i);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await signIn(page, seed().developer);
+  await page.goto('/cost');
+  await expect(page.getByRole('heading', { name: 'Your AI cost' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Forecast' })).toHaveCount(0);
+});
 
 // Last, because it changes the seeded data.
 test('a manager flags a session, the developer sees it and replies, and the manager marks it resolved', async ({ page }) => {

@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { ContextItem, CostAccess, CostReport, RetireResult, StoredSummary as SessionRecord, TicketReport } from '@digest/core';
+import type { ContextItem, CostAccess, CostReport, RepoForecastResult, RetireResult, StoredSummary as SessionRecord, TicketReport } from '@digest/core';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
@@ -81,6 +81,7 @@ export const api = {
   digests: async (repoId: string) => (await call<{ digests: DigestRow[] }>(`/v1/digests?${query({ repoId })}`)).digests,
   digest: async (repoId: string, id: string) => (await call<{ digest: StoredDigest }>(`/v1/digests/${encodeURIComponent(id)}?${query({ repoId })}`)).digest,
   sprints: async (repoId: string) => (await call<{ sprints: Sprint[] }>(`/v1/sprints?${query({ repoId })}`)).sprints,
+  forecast: (repoId: string) => call<Extract<RepoForecastResult, { status: 'ok' | 'not-enough-data' }>>(`/v1/cost/forecast?${query({ repoId })}`),
   cost: (repoId: string, period: Period) => call<CostReport>(`/v1/cost?${query({ repoId, ...period })}`),
   flagSession: (repoId: string, target: { agent: string; sessionId: string; developerId: string; note: string }) => call('/v1/cost/flags', { method: 'POST', body: { repoId, ...target } }),
   replyToFlag: (repoId: string, id: string, text: string) => call('/v1/cost/flag-replies', { method: 'POST', body: { repoId, id, text } }),

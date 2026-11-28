@@ -116,6 +116,19 @@ await core.ingestUsage(
   ] }] }] },
   new Date('2026-04-20T00:00:00.000Z'),
 );
+// The last 10 weeks of usage before today, so the forecast (Phase 13) has history, and a monthly budget to compare with.
+const today = Date.parse(new Date().toISOString().slice(0, 10));
+await store.recordUsage(
+  Array.from({ length: 70 }, (_, i) => i + 1).flatMap((ago) => {
+    const at = new Date(today - ago * 86_400_000 + 10 * 3_600_000).toISOString();
+    const weekend = [0, 6].includes(new Date(at).getUTCDay());
+    return ['alice', 'bob'].filter(() => !weekend).map((id, n) => ({
+      key: `recent-${id}-${ago}`, at, developerId: id, developerName: id === 'alice' ? 'Alice' : 'Bob', agent: 'claude-code', sessionId: `recent-${id}-${ago}`, model: 'claude-opus-5-5',
+      inputTokens: 1000, outputTokens: 500, cacheReadTokens: 20000, cacheWriteTokens: 0, costMicros: (n ? 4 : 6) * 1e6 + ((ago * 7919) % 101) * 30_000, billing: n ? 'api' : 'subscription', place: 'company', repoId: REPO,
+    }));
+  }),
+);
+await core.setBudget(store, REPO, 400e6);
 await core.recordCommit(store, { repoId: REPO, developerId: 'alice', developerName: 'Alice' }, { agent: 'claude-code', sessionId: 'e2e00001-0000-4000-8000-000000000001', sha: 'a1b2c3d4'.repeat(5) }, new Date('2026-04-07T10:00:00.000Z'));
 await close();
 

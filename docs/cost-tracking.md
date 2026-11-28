@@ -101,6 +101,29 @@ sprintdigest-server cost trial          # listens on http://127.0.0.1:4318 and s
 Point one agent at it with the settings above and run a short session. It prints field names, whether a record would be
 kept, and the account and organisation id. It never prints prompts, commands or other content.
 
+## Forecast
+
+Once a repo has 4 weeks of tracking, people with cost access see a forecast at the top of the Cost page (Phase 13,
+DECISIONS.md D110, D111). It shows the month, and the sprint under way, as what has been spent so far plus a range for
+the days left. Developers don't see it, and it names no developer.
+
+```sh
+sprintdigest-server cost budget --repo github.com/acme/webapp --usd 2000   # optional; none removes it
+sprintdigest-server cost forecast --repo github.com/acme/webapp
+```
+
+- **What it covers:** everything the repo's registered developers spend, wherever they work, because that is closest to
+  the bill. The share spent on this repo is shown inside it.
+- **How it works:** each day left is filled with a past day of the same kind (weekday or weekend) from the last 8 weeks,
+  2,000 times over. The range holds the middle 80% of those totals. No AI model is called.
+- **Today counts as a day ahead,** and spending before today counts as spent.
+- **It checks itself:** every week of history is used to forecast the 4 weeks after it, and the page says how often the
+  real total landed in the range. If that's under 7 times in 10, the range widens to 90% and says so.
+- **Turn tracking on once agents are set up.** Days before agents send usage count as zero, which pulls the forecast down
+  and makes past forecasts look wrong, so the range widens until those days pass out of the last 8 weeks.
+- **Team changes:** spending so far includes developers since removed; the days ahead are drawn only from those
+  registered now.
+
 ## What the labels mean
 
 | Label | Meaning |

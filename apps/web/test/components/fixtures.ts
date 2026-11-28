@@ -1,4 +1,4 @@
-import type { ContextItem, CostFlag, CostReport, CostSession, StoredSummary } from '@digest/core';
+import type { ContextItem, CostFlag, CostReport, CostSession, RepoForecast, StoredSummary } from '@digest/core';
 
 // Small synthetic records shaped like the server's answers, for the developer-view component tests.
 
@@ -109,5 +109,19 @@ export const costReport = (over: Partial<CostReport> = {}): CostReport => ({
   models: [{ model: 'claude-opus-5-5', micros: 3_750_000 }],
   tickets: [{ ticket: 'PROJ-201', title: 'Account lockout', micros: 1_250_000 }],
   sessions: [costSession(), costSession({ sessionId: 'd0000002', developerId: 'bob', developerName: 'Bob', micros: 2_500_000, billing: 'api', place: 'outside', repoId: null, commits: [], tickets: [] })],
+  ...over,
+});
+
+export const forecast = (over: Partial<RepoForecast> = {}): RepoForecast => ({
+  repoId: 'github.com/acme/webapp',
+  asOf: '2026-11-29',
+  coverage: 0.8,
+  widened: false,
+  historyDays: 56,
+  developers: 4,
+  unpricedRequests: 0,
+  month: { from: '2026-11-01', to: '2026-12-01', spentMicros: 1_640_000_000, thisRepoMicros: 1_200_000_000, low: 1_800_000_000, mid: 1_950_000_000, high: 2_400_000_000, budget: null },
+  sprint: null,
+  accuracy: { windows: 10, hits: 8, typicalMissMicros: 120_000_000 },
   ...over,
 });

@@ -67,6 +67,7 @@ node packages/server/dist/main.js context distill --data ./server-data   # run f
 node packages/server/dist/main.js retention apply --data ./server-data   # run from cron; deletes summaries older than a repo's --retention-days
 node packages/server/dist/main.js audit --data ./server-data --repo github.com/org/repo --since 2026-03-01   # who viewed or sent what, newest first
 node packages/server/dist/main.js cost status --data ./server-data   # AI cost tracking (off by default): see docs/cost-tracking.md for the other cost commands
+node packages/server/dist/main.js cost forecast --repo github.com/org/repo --data ./server-data   # the repo's month and sprint as a range; cost budget sets a monthly budget
 node packages/server/dist/main.js cost trial   # shows what an agent's telemetry holds, locally; stores nothing
 node packages/server/dist/main.js serve --data ./server-data   # or set DATABASE_URL for Postgres; PORT defaults to 8787
 ```
