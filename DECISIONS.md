@@ -1687,3 +1687,15 @@ Option B. Logout that really revokes and a 12-hour blast radius are worth one sm
   - Days before agents were set up count as zero, which pulls forecasts down and widens the range for up to 8 weeks.
   - A sudden change in how the team works shows up only as wider ranges and missed checks.
   - Calibration was measured on made-up data. Real accuracy is 13.6.
+
+## D112. A detailed team log for agents, built from approved summaries
+
+- **Date:** 2026-11-29
+- **Decision:** the owner asked for a Markdown log of everyone's AI work on a repo, kept current, that developers and their agents can read instead of asking teammates. It is planned as Phase 14. Nothing is built yet.
+- **How it differs from Phase 8:** the brief and the context items are short and distilled on purpose (D76, D78). This log is the full record, because an agent can use far more context than a person reads.
+- **What it can't contain:** raw transcripts, or anything a developer hasn't approved. The design principles (approval before sharing, redaction, summaries not transcripts) still hold, so "detailed" means every approved field in full. A richer, approved "notes for teammates" field is a possible later change, decided separately.
+- **Recommended:** render it without a model, from the store, on each request:
+  - it is always current, free to produce, and says nothing a developer didn't approve;
+  - a model rewriting it could invent or drop details.
+- **Agents fetch it rather than load it:** an MCP tool and a size limit, because a full log grows by thousands of words a week and would fill an agent's context.
+- **Prompt injection:** a summary is text another person wrote, and an agent reads it. So the log tells agents it is reference, shows summary text as plain text, and the MCP tools are read-only. Pushes are already checked for secrets and transcript content (D34, D40).

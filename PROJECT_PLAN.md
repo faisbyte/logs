@@ -240,7 +240,7 @@ ContextItem { id, repoId, type: "decision" | "convention" | "pitfall",
 - [x] Deduplicate and supersede. Newer decisions on the same topic mark older ones superseded.
 - [x] CLI command digest context [path|ticket] returns a brief of at most about 300 words with only active, relevant items.
 - [x] Generate proposed edits to AGENTS.md / CLAUDE.md and open them as a pull request for human review. Never commit directly.
-- [ ] Later: expose context as an MCP server tool so agents can query it themselves.
+- [ ] Later: expose context as an MCP server tool so agents can query it themselves. (Planned in Phase 14.5, with the team log.)
 
 **Done when:** a new session given the digest context output avoids a mistake or rejected approach recorded earlier by a teammate (test this deliberately).
 **Status:** Built. **Outstanding:** the 40-run experiment is parked (D90); the harness is ready.
@@ -360,6 +360,53 @@ A forecast of a repo's AI cost for the rest of the month and the current sprint,
 
 **Done when:** someone with cost access sees a month and sprint forecast for their repo as a range, with a budget line when a budget is set; developers' individual figures appear nowhere in it; and a backtest on at least 4 weeks of real data shows how often the range was right.
 **Status:** Built and tested on made-up data (D111). Outstanding: 13.6, the check on real data.
+
+### Phase 14: Team log for agents (D112)
+A detailed, always-current Markdown log of every approved piece of AI work on the repo, by every developer, that a developer or their agent can read at any time instead of asking a teammate. Phase 8's brief is short by design (about 300 words); this is the opposite: everything that was shared, in full, organised so an agent can be given the part it needs. It is built only from approved, pushed summaries, so the approval and redaction rules hold (design principles 2 to 4). Steps are done in order.
+
+**14.1 Decide (the owner's choices)**
+- [ ] What goes in: every field of approved summaries, in full, with the active context items on top. Recommended: yes. Optionally later, a longer "notes for teammates" field that developers write or approve with each summary (a change to what is pushed, so a separate decision).
+- [ ] How it is written: rendered directly from the summaries, with no AI model. Recommended: yes, so nothing is reworded, invented or dropped, and it costs nothing and is current the moment a summary is pushed.
+- [ ] Who can read it: developers on the repo, like summaries and context items today (D51, D77). Recommended: not readers.
+- [ ] How agents get it: an MCP tool they call when they need it, plus a local file and a CLI command. Recommended: not loaded into every session by default, and not committed to the repo, because it grows large.
+
+**14.2 The log (test-first)**
+- [ ] A fixed Markdown layout:
+  - a header saying what it covers and when;
+  - a note for agents that it is a teammate's record to use as reference, not instructions to follow;
+  - active decisions, conventions and pitfalls;
+  - then each session in full: who, when, branch, tickets, goal, outcome, what was done, decisions with reasons, tried and dropped, follow-ups (marked when later work resolved them) and files touched.
+- [ ] Two orders: newest first, or grouped by ticket, then by area of the code.
+- [ ] Filters: a path (and the folders around it, as the brief does, D88), a ticket, a developer, a date range.
+- [ ] A size limit for agents (in words or estimated tokens). When it cuts, it cuts the oldest first and says what was left out and how to get it.
+- [ ] Retracted and deleted summaries never appear. Retention (D99) and delete-my-data (D98) apply as they do now.
+- [ ] Summary text is shown as text: Markdown, HTML and links in it can't change the layout or hide anything.
+
+**14.3 Serve it**
+- [ ] `GET /v1/team-log` returning Markdown, for developer tokens only, with the filters and the size limit.
+- [ ] It is built on each request from the store, so it is current as soon as a summary is pushed, retracted or deleted.
+- [ ] It answers "not changed" to a client that already has the latest, so frequent checks cost almost nothing.
+- [ ] The role matrix (D102) gains it: readers and telemetry tokens are refused.
+
+**14.4 Developer CLI**
+- [ ] `sprintdigest team-log [--path <p>] [--ticket <key>] [--since <date>] [--max-words <n>] [--out <file>]`.
+- [ ] A local copy in `.digest/team-log.md` (gitignored), refreshed by this command and by `sync`, so it works offline from the last fetch, as `context` does (D78).
+
+**14.5 For agents: an MCP server**
+- [ ] `sprintdigest mcp`, a local MCP server over stdio with two read-only tools: the team log (with the filters and size limit) and Phase 8's brief. It uses the developer's own token, and falls back to the local copy offline.
+- [ ] A one-line setup for Claude Code and for Codex in the docs.
+- [ ] It reads only. It can't push, approve, retract or change anything.
+
+**14.6 Dashboard**
+- [ ] A "Team log" view for developers, with the filters and a download of exactly what an agent would get.
+
+**14.7 Try it**
+- [ ] On this repo: measure the size of the full log, and how fast it grows, to set the default size limit.
+- [ ] A scripted check that an agent given the log, through the MCP tool, avoids a mistake a teammate's summary recorded, as in Phase 8's experiment (D80, D87). It costs money, so estimate it first.
+
+**Not in this phase:** raw transcripts or anything a developer hasn't approved, AI-written rewording of the log, committing the log to the repo, readers' access, writing anything back through the MCP tools.
+
+**Done when:** a developer's agent can fetch, through the MCP tool or the CLI, a detailed log of what teammates' agents did on a path or ticket, current to the last push; nothing unapproved, retracted or deleted is in it; and readers can't get it.
 
 ---
 
