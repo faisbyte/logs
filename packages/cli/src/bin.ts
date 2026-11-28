@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
 import { createInterface } from 'node:readline/promises';
+import { createInterface as lineReader } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { runCli } from './cli.js';
 import { loadDotEnv } from './dotenv.js';
@@ -42,6 +43,7 @@ process.exitCode = await runCli(process.argv.slice(2), {
     for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
     return Buffer.concat(chunks).toString('utf8');
   },
+  lines: () => lineReader({ input: process.stdin, crlfDelay: Infinity }),
   // Only ask when someone can answer; otherwise multi-session runs need --yes.
   ...(process.stdin.isTTY ? { confirm, ask, editor } : {}),
 });

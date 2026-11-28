@@ -12,6 +12,7 @@ import { previewCommand, reportCommand } from './report.js';
 import { retractCommand } from './retract.js';
 import { commitHookCommand, costCommand } from './cost.js';
 import { teamLogCommand, type TeamLogFlags } from './team-log.js';
+import { mcpCommand } from './mcp.js';
 import { deleteMyDataCommand } from './delete-my-data.js';
 import { linkCommand, ticketsCommand, ticketTitleCommand } from './tickets.js';
 import { redactCommand } from './redact.js';
@@ -41,6 +42,8 @@ export interface CliIo {
   now?: () => Date;
   /** Everything on standard input, for hooks. */
   stdin?: () => Promise<string>;
+  /** Standard input line by line, for the MCP server. */
+  lines?: () => AsyncIterable<string>;
   /** Runs a program (git, gh) without a shell; tests pass a fake gh. */
   run?: (command: string, args: string[], cwd: string) => { status: number | null; stdout: string; stderr: string };
 }
@@ -57,7 +60,7 @@ export async function runCli(argv: string[], io: CliIo): Promise<number> {
     const r = spawnSync(command, args, { cwd, encoding: 'utf8' });
     return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? (r.error ? r.error.message : '') };
   };
-  const ctx: CliContext = { cwd: process.cwd(), env: process.env, homeDir: homedir(), now: () => new Date(), run, stdin: async () => '', ...io };
+  const ctx: CliContext = { cwd: process.cwd(), env: process.env, homeDir: homedir(), now: () => new Date(), run, stdin: async () => '', lines: async function* () {}, ...io };
   let exitCode = 0;
   // Runs a command, turning an expected failure (bad state or config file) into a message and exit code 1.
   const guarded = async (name: string, command: () => number | Promise<number>) => {
@@ -238,6 +241,12 @@ export async function runCli(argv: string[], io: CliIo): Promise<number> {
     .option('--out <file>', 'write it to a file in the repo instead of printing it')
     .option(...repoOption)
     .action((options: TeamLogFlags) => guarded('team-log', () => teamLogCommand(options, ctx)));
+
+  program
+    .command('mcp')
+    .description("Run a read-only MCP server over stdio, so your agent can read the team log and the brief (see docs/team-log.md)")
+    .option(...repoOption)
+    .action((options: { repo?: string }) => guarded('mcp', () => mcpCommand(options, ctx, version)));
 
   const cost = program
     .command('cost')
