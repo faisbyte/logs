@@ -2,7 +2,7 @@ import type { ContextItem } from '../context/item.js';
 import type { UploadPayload } from './payload.js';
 import type { StoredDigest } from './digests.js';
 import type { CostReport } from '../cost/report.js';
-import type { CommitOutcome, CostOutcome, ContextItemsOutcome, DeletionOutcome, LinkOutcome, PreviewsOutcome, RetireOutcome, PushOutcome, PushTarget, RetractOutcome, SprintsOutcome, TitleOutcome, TicketsOutcome, UnlinkOutcome } from './target.js';
+import type { CommitOutcome, CostOutcome, TeamLogOutcome, ContextItemsOutcome, DeletionOutcome, LinkOutcome, PreviewsOutcome, RetireOutcome, PushOutcome, PushTarget, RetractOutcome, SprintsOutcome, TitleOutcome, TicketsOutcome, UnlinkOutcome } from './target.js';
 import type { TicketReport } from './ticket-report.js';
 import type { Sprint, SummaryRef } from './tickets.js';
 
@@ -102,6 +102,21 @@ export function httpPushTarget(baseUrl: string, token: string, fetchImpl: typeof
       const [response, body] = await call(`/v1/cost?${new URLSearchParams({ repoId, ...filter })}`);
       if (response.status === 200) return { status: 'ok', report: body as unknown as CostReport };
       if (response.status === 404) return { status: 'off' };
+      if (response.status === 400) return { status: 'invalid', reason: body.error ?? 'invalid request' };
+      const no = refused(response, body);
+      if (no) return no;
+      throw unexpected(response, body);
+    },
+    async teamLog(repoId, options): Promise<TeamLogOutcome> {
+      const params = new URLSearchParams({ repoId, ...Object.fromEntries(Object.entries(options).map(([k, v]) => [k, String(v)])) });
+      let response: Response;
+      try {
+        response = await fetchImpl(`${base}/v1/team-log?${params}`, { headers: { authorization: `Bearer ${token}` } });
+      } catch {
+        throw new Error(`could not reach the shared store at ${base}.`);
+      }
+      if (response.status === 200) return { status: 'ok', markdown: await response.text() };
+      const body = (await response.json().catch(() => ({}))) as Body;
       if (response.status === 400) return { status: 'invalid', reason: body.error ?? 'invalid request' };
       const no = refused(response, body);
       if (no) return no;

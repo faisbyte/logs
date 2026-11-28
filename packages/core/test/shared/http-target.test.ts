@@ -149,4 +149,14 @@ describe('httpPushTarget', () => {
     expect(await target.recordCommit('github.com/acme/webapp', commit)).toEqual(expected);
     expect(JSON.parse(String(calls[0]!.init.body))).toEqual({ repoId: 'github.com/acme/webapp', ...commit });
   });
+
+  it('gets the team log as Markdown with its options as query parameters, and maps refusals (D113)', async () => {
+    const calls: string[] = [];
+    const answer = (status: number, body: string, type: string) =>
+      httpPushTarget('https://digest.example.com/', TOKEN, (async (url: string) => (calls.push(url), new Response(body, { status, headers: { 'content-type': type } }))) as typeof fetch);
+    expect(await answer(200, '# Team log\n', 'text/markdown').teamLog('github.com/acme/webapp', { ticket: 'PROJ-1', maxWords: 500 })).toEqual({ status: 'ok', markdown: '# Team log\n' });
+    expect(calls[0]).toBe('https://digest.example.com/v1/team-log?repoId=github.com%2Facme%2Fwebapp&ticket=PROJ-1&maxWords=500');
+    expect(await answer(400, '{"error":"order must be newest or ticket"}', 'application/json').teamLog('r', {})).toEqual({ status: 'invalid', reason: 'order must be newest or ticket' });
+    expect(await answer(403, '{"error":"reader tokens can read digests and reports only"}', 'application/json').teamLog('r', {})).toEqual({ status: 'forbidden', reason: 'reader tokens can read digests and reports only' });
+  });
 });

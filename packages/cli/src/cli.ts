@@ -11,6 +11,7 @@ import { pushCommand } from './push.js';
 import { previewCommand, reportCommand } from './report.js';
 import { retractCommand } from './retract.js';
 import { commitHookCommand, costCommand } from './cost.js';
+import { teamLogCommand, type TeamLogFlags } from './team-log.js';
 import { deleteMyDataCommand } from './delete-my-data.js';
 import { linkCommand, ticketsCommand, ticketTitleCommand } from './tickets.js';
 import { redactCommand } from './redact.js';
@@ -223,6 +224,20 @@ export async function runCli(argv: string[], io: CliIo): Promise<number> {
     .option('--out <file>', 'write the Markdown to a file in the repo instead of printing it')
     .option(...repoOption)
     .action((options: { from?: string; to?: string; sprint?: string; yes?: boolean; out?: string; repo?: string }) => guarded('report', () => reportCommand(options, ctx)));
+
+  program
+    .command('team-log')
+    .description("Print every session teammates shared on this repo, in full, for you or your agent (no model call; works offline from the last fetch)")
+    .option('--path <path>', 'only sessions that touched this path or files near it')
+    .option('--ticket <key>', 'only sessions linked to this ticket')
+    .option('--developer <id>', "only this developer's sessions")
+    .option('--since <date>', 'only sessions that ended on or after this date')
+    .option('--until <date>', 'only sessions that started before this date')
+    .option('--order <order>', 'newest (default) or ticket')
+    .option('--max-words <n>', 'leave out the oldest sessions to fit')
+    .option('--out <file>', 'write it to a file in the repo instead of printing it')
+    .option(...repoOption)
+    .action((options: TeamLogFlags) => guarded('team-log', () => teamLogCommand(options, ctx)));
 
   const cost = program
     .command('cost')

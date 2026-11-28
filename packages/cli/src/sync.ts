@@ -5,6 +5,7 @@ import { reviewDrafts } from './review.js';
 import { resolvePushTarget } from './share.js';
 import { writableRepoRoot } from './sessions.js';
 import { summarizeCommand } from './summarize.js';
+import { refreshTeamLog } from './team-log.js';
 
 /** discover → summarise → review → push, stopping at the first step that fails or is declined (DECISIONS.md D42). */
 export async function syncCommand(options: { repo?: string }, ctx: CliContext): Promise<number> {
@@ -29,5 +30,8 @@ export async function syncCommand(options: { repo?: string }, ctx: CliContext): 
   if (review.quit) return (ctx.stdout('You quit the review, so nothing was pushed.\n'), 0);
 
   ctx.stdout('\nStep 3 of 3: push approved summaries\n');
-  return pushCommand({ repo }, ctx);
+  const pushed = await pushCommand({ repo }, ctx);
+  // Keep the local team log current (D113). It is only a copy, so a failure here doesn't fail the sync.
+  if (pushed === 0) await refreshTeamLog(target.target, identity.repoId, repo).catch(() => null);
+  return pushed;
 }

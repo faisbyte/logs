@@ -1,6 +1,7 @@
 import { recordCommit, type CommitResult } from '../cost/ingest.js';
 import { costReport, type CostReport } from '../cost/report.js';
 import type { Agent } from '../schema.js';
+import { teamLog, type TeamLogOptions } from '../context/team-log.js';
 import type { ContextItem } from '../context/item.js';
 import type { RetireResult } from '../context/store.js';
 import type { UploadPayload } from './payload.js';
@@ -31,6 +32,7 @@ export type DeletionOutcome = ({ status: 'deleted' } & DataDeletion) | Refused;
 
 export type CostOutcome = { status: 'ok'; report: CostReport } | { status: 'off' } | { status: 'invalid'; reason: string } | Refused;
 export type CommitOutcome = CommitResult | Refused;
+export type TeamLogOutcome = { status: 'ok'; markdown: string } | { status: 'invalid'; reason: string } | Refused;
 
 export interface PushTarget {
   push(repoId: string, payload: UploadPayload): Promise<PushOutcome>;
@@ -55,6 +57,8 @@ export interface PushTarget {
   deleteMyData(repoId: string): Promise<DeletionOutcome>;
   /** This developer's own AI cost (D107). */
   cost(repoId: string, filter: TicketReportFilter): Promise<CostOutcome>;
+  /** The team log as Markdown (D112, D113); the server checks the options. */
+  teamLog(repoId: string, options: TeamLogOptions): Promise<TeamLogOutcome>;
   /** A commit made during a session: its hash and the session, nothing else (D107). */
   recordCommit(repoId: string, commit: { agent: Agent; sessionId: string; sha: string }): Promise<CommitOutcome>;
 }
@@ -118,6 +122,10 @@ export function localPushTarget(store: SharedStore, token: string): PushTarget {
       if (!range) return { status: 'invalid', reason: 'no such sprint' };
       const result = await costReport(store, { ...identity, role: 'developer' }, range);
       return result.status === 'ok' ? result : { status: 'off' };
+    },
+    async teamLog(repoId, options) {
+      const identity = await as(repoId);
+      return refused(identity) ? identity : { status: 'ok', markdown: await teamLog(store, repoId, options) };
     },
     async recordCommit(repoId, commit) {
       const identity = await as(repoId);

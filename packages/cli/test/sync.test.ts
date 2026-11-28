@@ -1,4 +1,6 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { FakeLlmClient, InMemorySummaryStore, localPushTarget } from '@digest/core';
 import { describe, expect, it } from 'vitest';
 import { runCli, type CliIo } from '../src/cli.js';
@@ -37,6 +39,8 @@ describe('sprintdigest sync', () => {
     expect(at(' summarised ')).toBeLessThan(at('Reviewed 6 drafts: 4 approved, 1 rejected, 1 skipped.'));
     expect(at('Reviewed 6 drafts')).toBeLessThan(at('Pushed 4 summaries to github.com/acme/webapp.'));
     expect(await store.list({ repoId: REPO_ID })).toHaveLength(4);
+    // Phase 14 (D113): the local copy of the team log now holds what was just pushed.
+    expect(readFileSync(join(repo, '.digest', 'team-log.md'), 'utf8')).toContain('4 sessions from 1 developer.');
   });
 
   it('stops without pushing when the developer quits the review', async () => {
