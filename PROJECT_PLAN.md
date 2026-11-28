@@ -321,6 +321,45 @@ Managers and POs can see at any time what AI development cost per developer. It 
 **Done when:** a PO can open the dashboard, see each developer's cost by day and session with commit hashes for shared repos, and flag a session outside them; the developer sees the same data and the flag; and tests show that no prompt, command, outside repo name or personal-account usage is stored.
 **Status:** Accepted as a prototype (D109), built as in D107. The Claude Code trial on a subscription matched the design (D108). Outstanding: Codex and API billing (12.1), and the check with real bills and people (12.7).
 
+### Phase 13: Repository cost forecast (D110)
+A forecast of a repo's AI cost for the rest of the month and the current sprint, shown as a range. It's built on Phase 12's records, is for people with cost access, and is never broken down by developer. It is arithmetic on recorded costs, with no model calls, so it costs nothing to run. Steps are done in order.
+
+**13.1 Decide what is forecast**
+- [ ] What counts as the repo's cost: everything its registered developers spend (closest to the bill), or only work in this repo. Recommended: the first, with this repo's share shown inside it.
+- [ ] The periods: the rest of the calendar month, and the rest of the current sprint when one is set.
+- [ ] How wide the range is: recommended 80%, meaning the real total should land inside it about 4 times in 5.
+- [ ] How much history is needed before a forecast is shown: recommended 4 weeks of tracking. Until then it says "not enough data yet".
+
+**13.2 The forecast (test-first, made-up data)**
+- [ ] Daily totals from the cost records, with prices as they were on each day.
+- [ ] A central estimate from recent days (recommended: the last 8 weeks), weighted so weekdays and weekends each follow their own pattern.
+- [ ] A range from replaying past days at random many times (resampling), so it reflects how uneven real spending is. No statistics library is needed.
+- [ ] Days with no work (holidays, weekends) count as zero. Days before tracking started don't count at all.
+- [ ] Changes in the team: a developer added or removed partway through. Recommended: forecast from the developers registered now, and say so.
+- [ ] Spending so far plus the forecast for the remaining days gives the month or sprint total.
+
+**13.3 Check it against the past**
+- [ ] A backtest: forecast each past month from what was known at its start, then compare with what happened.
+- [ ] Two numbers kept with every forecast: how often the real total fell inside the range, and the typical miss in dollars.
+- [ ] If the range catches the real total much less than 4 times in 5, widen it before showing it to anyone.
+
+**13.4 Budgets (optional, per repo)**
+- [ ] The admin sets a monthly budget: `sprintdigest-server cost budget --repo <repo> --usd <n>|none`.
+- [ ] The forecast then reads "on track for $X to $Y of your $Z budget". Whether the budget is likely to be exceeded is stated plainly, with no advice attached.
+
+**13.5 Where it shows**
+- [ ] API: `GET /v1/cost/forecast`, for readers with cost access only, refusing others as the cost report does (D102 role matrix).
+- [ ] Dashboard: a forecast panel at the top of the Cost page, with the range, the budget line, how accurate past forecasts were, and the "estimate" and subscription wording from Phase 12.
+- [ ] Admin CLI: `sprintdigest-server cost forecast --repo <repo>`.
+- [ ] Audit: viewing a forecast is not logged separately. It holds no developer's data.
+
+**13.6 Try it on real data**
+- [ ] After at least 4 weeks of real tracking: run the backtest, record the result in DECISIONS.md, and adjust 13.1's choices if needed.
+
+**Not in this phase:** forecasts per developer shown to managers, plan or model recommendations, budget alerts by email or Slack, per-ticket forecasts, machine-learning models.
+
+**Done when:** someone with cost access sees a month and sprint forecast for their repo as a range, with a budget line when a budget is set; developers' individual figures appear nowhere in it; and a backtest on at least 4 weeks of real data shows how often the range was right.
+
 ---
 
 ## 6. LLM prompt drafts

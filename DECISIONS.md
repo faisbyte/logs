@@ -1645,3 +1645,17 @@ Option B. Logout that really revokes and a 12-hour blast radius are worth one sm
 - **Date:** 2026-11-24
 - **Decision:** the owner marked Phase 12 done as a prototype, after the trial (D108), and merged it.
 - **Not covered by this:** the unticked boxes in 12.1 and 12.7 stay open: Codex, API billing, real bills, and a PO with at least two developers. They should be done before a real team relies on it.
+
+## D110. A repository cost forecast, not a per-developer one
+
+- **Date:** 2026-11-29
+- **Decision:** the owner chose a forecast of each repo's AI cost (Phase 13), as a range for the rest of the month and sprint. Nothing is built yet.
+- **Why not per developer:**
+  - One developer's daily cost swings widely, so a per-person forecast would be too wide to use.
+  - Cost follows the work a person is given more than the person.
+  - Shown to a manager, it becomes a judgement of an individual, which the plan rules out ("no judgement of individual developers", no rankings, D106).
+- **Why simple arithmetic, not machine learning:** there will be weeks of data, not years. Resampling past days is easy to explain, easy to check against the past, and needs no new dependencies or model calls.
+- **Not yet possible:** checking accuracy. There's no real history yet, only the trial (D108). It can be built and tested on made-up data first, and judged after 4 or more weeks of real tracking.
+- **Alternatives:**
+  - **Per-developer forecasts for the developer only.** Possible later, as part of `sprintdigest cost`.
+  - **Budget alerts by email or Slack.** Left for later, once the forecasts are shown to be accurate.
