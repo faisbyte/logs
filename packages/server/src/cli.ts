@@ -347,6 +347,7 @@ export async function serverCli(argv: string[], io: ServerIo): Promise<number> {
         'cache-read': { type: 'string' },
         'cache-write': { type: 'string' },
         days: { type: 'string' },
+        usd: { type: 'string' },
         'developers-told': { type: 'boolean' },
       },
     }));

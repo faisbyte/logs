@@ -160,9 +160,14 @@ export async function repoForecast(store: SharedStore, who: Identity, now: Date)
   const access = await costAccess(store, who);
   if (access === 'off') return { status: 'off' };
   if (access !== 'all' || who.role !== 'reader') return { status: 'none' };
-  const { repoId } = who;
+  return forecastFor(store, who.repoId, now);
+}
+
+/** The forecast without an access check: for the admin's command, and for repoForecast once access is settled. */
+export async function forecastFor(store: SharedStore, repoId: string, now: Date): Promise<RepoForecastResult> {
   const today = toDay(now.getTime());
-  const enabled = (await store.costConfig('repo')).find((r) => r.repoId === repoId)!;
+  const enabled = (await store.costConfig('repo')).find((r) => r.repoId === repoId);
+  if (!enabled) return { status: 'off' };
   const start = firstDay(enabled.enabledAt);
   const tracked = daysBetween(start, today);
   if (tracked.length < MIN_HISTORY_DAYS) return { status: 'not-enough-data', historyDays: tracked.length, neededDays: MIN_HISTORY_DAYS };

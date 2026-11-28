@@ -102,6 +102,35 @@ describe('sprintdigest-server cost', () => {
     expect(await withStore((s) => s.auditEvents(REPO))).toMatchObject([{ action: 'cost.deleted', actorId: 'admin', target: 'alice' }, { action: 'cost.account' }]);
   });
 
+  it('sets and clears a monthly budget, and shows the forecast with it (Phase 13)', async () => {
+    await cost('enable', '--repo', REPO, '--developers-told');
+    expect((await cost('budget', '--repo', REPO, '--usd', '500')).stdout).toBe(`The monthly AI budget for ${REPO} is $500.\n`);
+    expect(await withStore((s) => s.costConfig('budget'))).toEqual([{ repoId: REPO, monthlyMicros: 500e6 }]);
+    expect((await cost('budget', '--repo', REPO, '--usd', 'lots')).stderr).toContain('--usd must be a number of dollars, or none');
+    expect((await cost('budget', '--repo', REPO, '--usd', 'none')).stdout).toBe(`${REPO} has no monthly AI budget.\n`);
+    expect(await withStore((s) => s.costConfig('budget'))).toEqual([]);
+    // Tracking only just started, so there is nothing to forecast from yet.
+    expect((await cost('forecast', '--repo', REPO)).stdout).toBe('Not enough data yet: 0 of 28 days of tracking.\n');
+  });
+
+  it('prints a forecast as a range for the month and the sprint', async () => {
+    const days = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+    await withStore(async (s) => {
+      await s.putCostConfig('repo', REPO, { repoId: REPO, enabledAt: days(70), developersTold: true });
+      await s.saveSprint(REPO, { name: 'Sprint 9', from: days(3), to: days(-10) });
+      await s.recordUsage(Array.from({ length: 60 }, (_, i) => costRecord({ key: `d${i}`, at: days(i + 1), costMicros: 10e6 })));
+    });
+    await cost('account', '--repo', REPO, '--developer', 'alice', '--name', 'Alice', '--email', 'alice@acme.example');
+    await cost('budget', '--repo', REPO, '--usd', '100000');
+    const { stdout, exitCode } = await cost('forecast', '--repo', REPO);
+    expect(exitCode).toBe(0);
+    expect(stdout).toMatch(/^AI cost forecast for github\.com\/acme\/webapp \(estimated, as of \d{4}-\d{2}-\d{2}\)\n/);
+    expect(stdout).toMatch(/This month: \$[\d,.]+ spent so far, likely \$[\d,.]+ to \$[\d,.]+ in all/);
+    expect(stdout).toContain('Within the $100,000.00 budget.');
+    expect(stdout).toMatch(/Sprint 9: \$[\d,.]+ spent so far, likely \$[\d,.]+ to \$[\d,.]+ in all/);
+    expect(stdout).toMatch(/Past forecasts: \d+ of \d+ landed in their range/);
+  });
+
   it('explains an unknown subcommand and missing arguments', async () => {
     expect((await cost('nope')).stderr).toContain('usage: sprintdigest-server');
     expect((await cost('grant', '--repo', REPO)).stderr).toContain('--reader is required');

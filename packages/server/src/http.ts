@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { AgentSchema, costAccess, costReport, flagSession, ingestUsage, isIngestToken, onDemandReport, recordCommit, replyToFlag, settleFlag, READER_REFUSAL, reportEstimate, receivePush, ticketReport, type AuditAction, type DigestDeps, type Identity, type SharedStore, type StoredDigest, type SummaryRef, type TicketReportFilter } from '@digest/core';
+import { AgentSchema, repoForecast, costAccess, costReport, flagSession, ingestUsage, isIngestToken, onDemandReport, recordCommit, replyToFlag, settleFlag, READER_REFUSAL, reportEstimate, receivePush, ticketReport, type AuditAction, type DigestDeps, type Identity, type SharedStore, type StoredDigest, type SummaryRef, type TicketReportFilter } from '@digest/core';
 import type { RateLimiter } from './rate-limit.js';
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -98,6 +98,8 @@ export interface HandlerOptions {
   rateLimit?: RateLimiter | null;
   /** The same for telemetry (D107). */
   telemetryLimit?: RateLimiter | null;
+  /** The clock, for the forecast; tests pass a fixed one. */
+  now?: () => Date;
 }
 
 /** Who is asking, for rate limiting: a hash of the credential they send, or their address when they send none. */
@@ -108,7 +110,7 @@ const callerKey = (req: IncomingMessage) => {
 
 export function createHandler(
   store: SharedStore,
-  { log = (line: string) => console.log(line), digests = { llm: null, model: 'claude-sonnet-5-5', defaultCapUsd: 10 }, rateLimit = null, telemetryLimit = null }: HandlerOptions = {},
+  { log = (line: string) => console.log(line), digests = { llm: null, model: 'claude-sonnet-5-5', defaultCapUsd: 10 }, rateLimit = null, telemetryLimit = null, now = () => new Date() }: HandlerOptions = {},
 ) {
   /** The token's identity, required to match the repo being read. */
   /** Whoever the request is: a token, or a dashboard session made from one. */
@@ -149,6 +151,7 @@ export function createHandler(
       '/v1/digests': ['GET'],
       '/v1/logs': ['POST'],
       '/v1/cost': ['GET'],
+      '/v1/cost/forecast': ['GET'],
       '/v1/cost/commits': ['POST'],
       '/v1/cost/flags': ['POST'],
       '/v1/cost/flag-replies': ['POST'],
@@ -227,6 +230,15 @@ export function createHandler(
       if (result.status !== 'ok') throw result.status === 'off' ? new HttpError(404, 'cost tracking is off for this repo') : new HttpError(403, 'cost access to this repo has not been granted');
       if (result.report.scope === 'all') await audit(identity, 'cost.viewed', null, `${from.slice(0, 10)} up to ${to.slice(0, 10)}`);
       return [200, result.report];
+    }
+    // The repo forecast (D110): a total and a range, with no developer in it. Readers with cost access only.
+    if (url.pathname === '/v1/cost/forecast') {
+      const repoId = url.searchParams.get('repoId');
+      if (!repoId) throw new HttpError(400, 'repoId is required');
+      const result = await repoForecast(store, await reader(req, repoId), now());
+      if (result.status === 'off') throw new HttpError(404, 'cost tracking is off for this repo');
+      if (result.status === 'none') throw new HttpError(403, 'the forecast is for people with cost access to this repo');
+      return [200, result];
     }
     if (url.pathname.startsWith('/v1/cost/')) {
       const body = (await readJson(req)) as Record<string, unknown> | null;

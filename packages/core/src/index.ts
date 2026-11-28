@@ -118,4 +118,4 @@ export { costAccess, costCsv, costReport, grantCost, repoCost, revokeCost, saveP
 export { flagSession, replyToFlag, settleFlag, type FlagChange, type FlagResult } from './cost/flags.js';
 export type { CostAccount, CostCommit, CostConfig, CostFlag, CostPrice, CostRecord, CostStore, FlagNote, NewFlag, Place } from './cost/store.js';
 export { COST_NOTICE } from './cost/notice.js';
-export { backtest, daysBetween, forecastRange, repoForecast, setBudget, type Accuracy, type BudgetStatus, type DayTotal, type PeriodForecast, type Range, type RepoForecast, type RepoForecastResult } from './cost/forecast.js';
+export { backtest, daysBetween, forecastFor, forecastRange, repoForecast, setBudget, type Accuracy, type BudgetStatus, type DayTotal, type PeriodForecast, type Range, type RepoForecast, type RepoForecastResult } from './cost/forecast.js';

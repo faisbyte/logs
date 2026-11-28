@@ -92,6 +92,39 @@ describe('POST /v1/logs', () => {
   });
 });
 
+describe('GET /v1/cost/forecast (Phase 13, D110)', () => {
+  const FORECAST = `/v1/cost/forecast?repoId=${repo}`;
+  const NOW = new Date('2026-11-29T15:00:00.000Z');
+  beforeEach(async () => {
+    await new Promise<void>((done) => server!.close(() => done()));
+    await start({ now: () => NOW });
+    await store.recordUsage(Array.from({ length: 59 }, (_, i) => costRecord({ key: `d${i}`, at: new Date(Date.parse('2026-11-28T10:00:00.000Z') - i * 86_400_000).toISOString(), costMicros: 10e6 })));
+  });
+
+  it('gives a granted reader the month as spent plus a range, with no developer in it', async () => {
+    const r = await call(FORECAST, { token: tokens.pat });
+    expect(r.status).toBe(200);
+    const body = await r.json();
+    expect(body).toMatchObject({ status: 'ok', forecast: { asOf: '2026-11-29', month: { from: '2026-11-01', spentMicros: 280e6, low: 300e6, high: 300e6 } } });
+    expect(JSON.stringify(body)).not.toMatch(/alice|bob/i);
+  });
+
+  it('refuses developers and readers without cost access, and says so where tracking is off', async () => {
+    expect((await call(FORECAST, { token: tokens.alice })).status).toBe(403);
+    expect((await call(FORECAST, { token: tokens.kim })).status).toBe(403);
+    expect((await call(FORECAST)).status).toBe(401);
+    expect((await call(FORECAST, { token: tokens.ingest })).status).toBe(401);
+    await store.removeCostConfig('repo', REPO);
+    expect((await call(FORECAST, { token: tokens.pat })).status).toBe(404);
+  });
+
+  it('answers 200 with how much history there is when it is too soon to forecast', async () => {
+    await store.removeCostConfig('repo', REPO);
+    await enableCost(store, REPO, new Date('2026-11-20T00:00:00.000Z'));
+    expect(await (await call(FORECAST, { token: tokens.pat })).json()).toEqual({ status: 'not-enough-data', historyDays: 9, neededDays: 28 });
+  });
+});
+
 describe('GET /v1/cost', () => {
   beforeEach(() => store.recordUsage([costRecord(), costRecord({ key: 'b', developerId: 'bob', developerName: 'Bob', sessionId: 's2' })]));
 
