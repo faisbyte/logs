@@ -303,6 +303,8 @@ describe('digest server HTTP API', () => {
       ['GET', `/v1/context-items?repoId=${repo}`],
       ['POST', '/v1/context-retirements', { repoId: REPO, id: 'ctx-0000000a' }],
       ['POST', '/v1/data-deletions', { repoId: REPO }],
+      // Phase 14 (D112): the team log holds every session in full, as summaries do.
+      ['GET', `/v1/team-log?repoId=${repo}`],
       // Phase 12 (D107): without cost access, a reader gets no cost either. With it: cost-http.test.ts.
       ['GET', `/v1/cost?repoId=${repo}&from=2026-01-01&to=2027-01-01`],
       ['POST', '/v1/cost/commits', { repoId: REPO, agent: 'claude-code', sessionId: 's1', sha: 'a'.repeat(40) }],

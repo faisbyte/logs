@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { AgentSchema, repoForecast, costAccess, costReport, flagSession, ingestUsage, isIngestToken, onDemandReport, recordCommit, replyToFlag, settleFlag, READER_REFUSAL, reportEstimate, receivePush, ticketReport, type AuditAction, type DigestDeps, type Identity, type SharedStore, type StoredDigest, type SummaryRef, type TicketReportFilter } from '@digest/core';
+import { AgentSchema, teamLog, repoForecast, costAccess, costReport, flagSession, ingestUsage, isIngestToken, onDemandReport, recordCommit, replyToFlag, settleFlag, READER_REFUSAL, reportEstimate, receivePush, ticketReport, type AuditAction, type DigestDeps, type Identity, type SharedStore, type StoredDigest, type SummaryRef, type TicketReportFilter } from '@digest/core';
 import type { RateLimiter } from './rate-limit.js';
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -69,6 +69,14 @@ function linkTarget(body: unknown): { repoId: string; ref: SummaryRef; ticket: u
 
 const COMMIT_STATUS = { recorded: 201, unchanged: 200, off: 404, invalid: 422 } as const;
 const FLAG_STATUS = { ok: 200, forbidden: 403, 'not-found': 404, invalid: 422 } as const;
+
+/** A response that isn't JSON: the team log's Markdown, or nothing for a client whose copy is current. */
+class Text {
+  constructor(
+    readonly body: string,
+    readonly headers: Record<string, string>,
+  ) {}
+}
 
 const REPORT_STATUS = { 'cap-reached': 429, unavailable: 503, failed: 502 } as const;
 
@@ -152,6 +160,7 @@ export function createHandler(
       '/v1/logs': ['POST'],
       '/v1/cost': ['GET'],
       '/v1/cost/forecast': ['GET'],
+      '/v1/team-log': ['GET'],
       '/v1/cost/commits': ['POST'],
       '/v1/cost/flags': ['POST'],
       '/v1/cost/flag-replies': ['POST'],
@@ -230,6 +239,27 @@ export function createHandler(
       if (result.status !== 'ok') throw result.status === 'off' ? new HttpError(404, 'cost tracking is off for this repo') : new HttpError(403, 'cost access to this repo has not been granted');
       if (result.report.scope === 'all') await audit(identity, 'cost.viewed', null, `${from.slice(0, 10)} up to ${to.slice(0, 10)}`);
       return [200, result.report];
+    }
+    // The team log (D112, D113): every approved session in full, as Markdown. Developers only, like summaries (D51).
+    if (url.pathname === '/v1/team-log') {
+      const p = url.searchParams;
+      const repoId = p.get('repoId');
+      if (!repoId) throw new HttpError(400, 'repoId is required');
+      await developer(req, repoId);
+      const order = p.get('order') ?? 'newest';
+      if (order !== 'newest' && order !== 'ticket') throw new HttpError(400, 'order must be newest or ticket');
+      const maxWords = p.get('maxWords');
+      if (maxWords !== null && !/^[1-9]\d{0,6}$/.test(maxWords)) throw new HttpError(400, 'maxWords must be a whole number from 1');
+      const markdown = await teamLog(store, repoId, {
+        order,
+        ...(maxWords ? { maxWords: Number(maxWords) } : {}),
+        ...Object.fromEntries((['path', 'ticket', 'developer'] as const).flatMap((k) => (p.get(k) ? [[k, p.get(k)!]] : []))),
+        ...(dateParam(p, 'since', false) ? { since: dateParam(p, 'since', false) } : {}),
+        ...(dateParam(p, 'until', false) ? { until: dateParam(p, 'until', false) } : {}),
+      });
+      const etag = `"${createHash('sha256').update(markdown).digest('hex').slice(0, 32)}"`;
+      if (req.headers['if-none-match'] === etag) return [304, new Text('', { etag })];
+      return [200, new Text(markdown, { 'content-type': 'text/markdown; charset=utf-8', etag })];
     }
     // The repo forecast (D110): a total and a range, with no developer in it. Readers with cost access only.
     if (url.pathname === '/v1/cost/forecast') {
@@ -377,8 +407,13 @@ export function createHandler(
         if (status === 413) req.resume();
       }
     }
-    res.writeHead(status, headers);
-    res.end(JSON.stringify(body));
+    if (body instanceof Text) {
+      res.writeHead(status, body.headers);
+      res.end(body.body);
+    } else {
+      res.writeHead(status, headers);
+      res.end(JSON.stringify(body));
+    }
     log(`${req.method} ${url.pathname} ${status}`);
   };
 }
