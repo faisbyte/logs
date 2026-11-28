@@ -49,6 +49,8 @@ Run these inside the repo you want to inspect, or pass `--repo <path>`.
 | `sprintdigest tickets --from <date> --to <date>` / `--sprint <name>` | Show the team's pushed summaries grouped by sprint, then ticket |
 | `sprintdigest report --from <date> --to <date>` / `--sprint <name>` | Write a plain-language report of the team's shared AI work with your own API key (cost estimate first; `--out` to save it) |
 | `sprintdigest preview` | Show scheduled digests waiting in developer preview before they are sent |
+| `sprintdigest team-log` | Print every session teammates shared on this repo, in full, for you or your agent; filters by path, ticket, developer and date (`--out` to save it) |
+| `sprintdigest mcp` | Run a read-only MCP server so your agent can read the team log and the brief ([docs/team-log.md](docs/team-log.md)) |
 | `sprintdigest cost` | Show your own AI cost as managers with cost access see it, any question about it, and what is recorded |
 | `sprintdigest cost commit-hook` | A Claude Code hook: after a commit in a shared repo, report its hash and session id, nothing else |
 | `sprintdigest --version` | Print the CLI version |
@@ -99,6 +101,7 @@ Apache License 2.0; see [LICENSE](LICENSE).
 - [DECISIONS.md](DECISIONS.md): architectural decisions and why they were made
 - [docs/digests.md](docs/digests.md): the digest server's environment, scheduling with cron, and the report API
 - [docs/self-hosting.md](docs/self-hosting.md): the server, its jobs and the dashboard with Docker Compose (`docker compose up -d --build`)
+- [docs/team-log.md](docs/team-log.md): the team log, and giving it to your agent over MCP
 - [docs/cost-tracking.md](docs/cost-tracking.md): AI cost tracking: telling developers, setup, labels and limits
 - [docs/po-feedback-checklist.md](docs/po-feedback-checklist.md): how to test a digest with a product owner or scrum master
 - [docs/development.md](docs/development.md): package layout, tests, and how to run the real-Postgres test

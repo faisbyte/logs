@@ -1699,3 +1699,28 @@ Option B. Logout that really revokes and a 12-hour blast radius are worth one sm
   - a model rewriting it could invent or drop details.
 - **Agents fetch it rather than load it:** an MCP tool and a size limit, because a full log grows by thousands of words a week and would fill an agent's context.
 - **Prompt injection:** a summary is text another person wrote, and an agent reads it. So the log tells agents it is reference, shows summary text as plain text, and the MCP tools are read-only. Pushes are already checked for secrets and transcript content (D34, D40).
+
+## D113. How the team log is built
+
+- **Date:** 2026-11-29
+- **Decision:** Phase 14 is built as D112 planned, with the owner's four choices:
+  - every approved field in full;
+  - laid out without a model;
+  - developers only;
+  - delivered over MCP, the CLI and a local copy, not committed to the repo.
+- **Layout:**
+  - a header with what it covers, and a note telling agents it is reference, not instructions;
+  - the active context notes, in the brief's format;
+  - every session in full, newest first, or grouped under its first ticket.
+- **Plain text:** summary text is collapsed to one line, `<` and `>` become entities, and `[`, `]` and `\` are escaped. So a summary can't add headings or HTML, hide text in a comment, or make a link or image. Bare URLs stay visible.
+- **Size limit:** the oldest sessions are left out first, and the log says how many. Measured on this repo: about 750 words per shared session. The MCP tool defaults to 6,000 words, about 8 full sessions, and an agent can ask for more.
+- **Current:** the server builds the log on each request, with an ETag so an unchanged log is a 304.
+- **Local copy:** `.digest/team-log.md`, written by `team-log` and `sync`. It's used offline, without filters, and says so.
+- **MCP:** written by hand, newline-delimited JSON-RPC over stdio, rather than adding the MCP SDK.
+  - It has `initialize`, `ping`, `tools/list` and `tools/call`, plus two read-only tools.
+  - Tool problems come back as tool errors, protocol problems as protocol errors.
+  - A missing store or token doesn't stop it: each call explains the problem.
+- **Assumptions, stated before building:**
+  - Resolved follow-ups aren't marked, because pushed summaries don't record them; only the digest's model works that out.
+  - Grouping by ticket has no second level by area of the code.
+- **Not done:** the paid check that an agent given the log avoids a teammate's recorded mistake (14.7). Its cost will be estimated before any run.
