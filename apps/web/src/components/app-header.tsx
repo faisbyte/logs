@@ -14,6 +14,7 @@ export const navFor = (role: Viewer['role'], costAccess: Viewer['costAccess']) =
         { href: '/overview', label: 'Overview' },
         { href: '/tickets', label: 'Tickets' },
         { href: '/context', label: 'Context' },
+        { href: '/team-log', label: 'Team log' },
       ]
     : []),
   { href: '/digests', label: 'Digests' },

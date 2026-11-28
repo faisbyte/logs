@@ -47,6 +47,20 @@ async function call<T>(path: string, init: { method?: string; body?: unknown; se
   return body;
 }
 
+/** A call whose answer is text, such as the team log's Markdown. */
+async function callText(path: string): Promise<string> {
+  const session = (await cookies()).get(SESSION_COOKIE)?.value;
+  let response: Response;
+  try {
+    response = await fetch(`${BASE}${path}`, { headers: session ? { authorization: `Session ${session}` } : {}, cache: 'no-store' });
+  } catch {
+    throw new ApiError(502, 'The logs server is not reachable.');
+  }
+  if (response.ok) return response.text();
+  const body = (await response.json().catch(() => ({}))) as { error?: string; reason?: string };
+  throw new ApiError(response.status, body.reason ?? body.error ?? `HTTP ${response.status}`);
+}
+
 const query = (params: Record<string, string>) => new URLSearchParams(params).toString();
 
 /** Who is signed in, once per request; null when there is no session or it has ended. */
@@ -81,6 +95,7 @@ export const api = {
   digests: async (repoId: string) => (await call<{ digests: DigestRow[] }>(`/v1/digests?${query({ repoId })}`)).digests,
   digest: async (repoId: string, id: string) => (await call<{ digest: StoredDigest }>(`/v1/digests/${encodeURIComponent(id)}?${query({ repoId })}`)).digest,
   sprints: async (repoId: string) => (await call<{ sprints: Sprint[] }>(`/v1/sprints?${query({ repoId })}`)).sprints,
+  teamLog: (repoId: string, filters: Record<string, string>) => callText(`/v1/team-log?${query({ repoId, ...filters })}`),
   forecast: (repoId: string) => call<Extract<RepoForecastResult, { status: 'ok' | 'not-enough-data' }>>(`/v1/cost/forecast?${query({ repoId })}`),
   cost: (repoId: string, period: Period) => call<CostReport>(`/v1/cost?${query({ repoId, ...period })}`),
   flagSession: (repoId: string, target: { agent: string; sessionId: string; developerId: string; note: string }) => call('/v1/cost/flags', { method: 'POST', body: { repoId, ...target } }),
