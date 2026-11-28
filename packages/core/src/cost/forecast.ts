@@ -1,4 +1,8 @@
 import { createHash } from 'node:crypto';
+import type { Identity } from '../shared/store.js';
+import type { SharedStore } from '../shared/tickets.js';
+import { costAccess, pricer } from './report.js';
+import type { CostStore } from './store.js';
 
 // The repository cost forecast (Phase 13, DECISIONS.md D110, D111). Arithmetic on past days, with no model calls: each
 // day ahead is filled with a randomly chosen past day of the same kind (weekday or weekend), many times over, and the
@@ -74,7 +78,7 @@ export function forecastRange(history: DayTotal[], ahead: string[], { seed, cove
   for (let run = 0; run < RUNS; run++) {
     // A few weeks of history only estimate the typical day, so each run first redraws a history of its own, as it might
     // have gone, and fills the days ahead from that. Without this step the range is too narrow (D111).
-    const redrawn = new Map(pools.map((p) => [p, p.map(() => pick(p))]));
+    const redrawn = new Map([...new Set(pools)].map((p) => [p, p.map(() => pick(p))]));
     let total = 0;
     for (const p of pools) total += pick(redrawn.get(p)!);
     totals.push(total);
@@ -103,4 +107,128 @@ export function backtest(daily: DayTotal[], { seed, coverage = 0.8 }: { seed: st
   }
   misses.sort((a, b) => a - b);
   return { windows: misses.length, hits, typicalMissMicros: misses.length ? quantile(misses, 0.5) : null };
+}
+
+const WIDEN_BELOW = 0.7;
+const MIN_WINDOWS = 4;
+/** Days of past data read for the backtest: enough for its weekly windows. */
+const BACKTEST_SPAN = HISTORY_DAYS + (MAX_WINDOWS - 1) * BACKTEST_STEP + BACKTEST_DAYS;
+
+/** The month budget: within, may exceed (inside the range), likely over (below the range), or already over. */
+export type BudgetStatus = 'within' | 'may-exceed' | 'likely-over' | 'over';
+
+export interface PeriodForecast extends Range {
+  from: string;
+  to: string;
+  /** Spent before today by everyone registered on the repo, including developers since removed. */
+  spentMicros: number;
+  /** The part of that spent on work in this repo. */
+  thisRepoMicros: number;
+}
+
+export interface RepoForecast {
+  repoId: string;
+  /** Today (UTC): spending before it is counted, and it is the first day forecast. */
+  asOf: string;
+  /** The share of simulated totals the range holds: 0.8, or 0.9 once it has been widened. */
+  coverage: number;
+  widened: boolean;
+  historyDays: number;
+  /** Developers registered now, whose history the forecast is drawn from. */
+  developers: number;
+  unpricedRequests: number;
+  month: PeriodForecast & { budget: { micros: number; status: BudgetStatus } | null };
+  sprint: (PeriodForecast & { name: string }) | null;
+  accuracy: Accuracy;
+}
+
+export type RepoForecastResult = { status: 'ok'; forecast: RepoForecast } | { status: 'not-enough-data'; historyDays: number; neededDays: number } | { status: 'none' | 'off' };
+
+/** A repo's monthly budget, or none. */
+export const setBudget = (store: CostStore, repoId: string, micros: number | null) =>
+  micros === null ? store.removeCostConfig('budget', repoId) : store.putCostConfig('budget', repoId, { repoId, monthlyMicros: micros });
+
+/** The first whole day of tracking. */
+const firstDay = (enabledAt: string) => (enabledAt.endsWith('T00:00:00.000Z') ? enabledAt.slice(0, 10) : toDay(ms(enabledAt.slice(0, 10)) + DAY));
+const ceilDay = (iso: string) => (iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : toDay(ms(iso.slice(0, 10)) + DAY));
+
+/**
+ * The repo's AI cost for the rest of this month and of the sprint under way (D110): what everyone registered on it has
+ * spent so far, plus a range for the days left, drawn from the developers registered now. For readers with cost access.
+ */
+export async function repoForecast(store: SharedStore, who: Identity, now: Date): Promise<RepoForecastResult> {
+  const access = await costAccess(store, who);
+  if (access === 'off') return { status: 'off' };
+  if (access !== 'all' || who.role !== 'reader') return { status: 'none' };
+  const { repoId } = who;
+  const today = toDay(now.getTime());
+  const enabled = (await store.costConfig('repo')).find((r) => r.repoId === repoId)!;
+  const start = firstDay(enabled.enabledAt);
+  const tracked = daysBetween(start, today);
+  if (tracked.length < MIN_HISTORY_DAYS) return { status: 'not-enough-data', historyDays: tracked.length, neededDays: MIN_HISTORY_DAYS };
+
+  const accounts = (await store.costConfig('account')).filter((a) => a.repoId === repoId);
+  const everyone = [...new Set(accounts.map((a) => a.developerId))];
+  const current = new Set(accounts.filter((a) => !a.removedAt).map((a) => a.developerId));
+  const monthFrom = `${today.slice(0, 7)}-01`;
+  const monthTo = toDay(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 1));
+  const sprint = (await store.sprints(repoId)).find((s) => Date.parse(s.from) <= now.getTime() && now.getTime() < Date.parse(s.to)) ?? null;
+  const readFrom = [toDay(ms(today) - BACKTEST_SPAN * DAY), monthFrom, ...(sprint ? [sprint.from.slice(0, 10)] : [])].sort()[0]!;
+  const records = await store.usage({ developerIds: everyone, from: `${readFrom > start ? readFrom : start}T00:00:00.000Z`, to: `${today}T00:00:00.000Z` });
+
+  const priceOf = pricer(await store.costConfig('price'));
+  const byDay = new Map<string, number>();
+  let unpricedRequests = 0;
+  const spent = (from: string) => {
+    let total = 0;
+    let here = 0;
+    for (const r of records) {
+      if (r.at < `${from}T00:00:00.000Z`) continue;
+      const micros = priceOf(r) ?? 0;
+      total += micros;
+      if (r.repoId === repoId) here += micros;
+    }
+    return { spentMicros: total, thisRepoMicros: here };
+  };
+  for (const r of records) {
+    const micros = priceOf(r);
+    if (micros === null) unpricedRequests++;
+    if (current.has(r.developerId)) byDay.set(r.at.slice(0, 10), (byDay.get(r.at.slice(0, 10)) ?? 0) + (micros ?? 0));
+  }
+  const series = tracked.slice(-BACKTEST_SPAN).map((date) => ({ date, micros: byDay.get(date) ?? 0 }));
+  const history = series.slice(-HISTORY_DAYS);
+
+  const seed = `${repoId}:${today}`;
+  const accuracy = backtest(series, { seed });
+  const widened = accuracy.windows >= MIN_WINDOWS && accuracy.hits / accuracy.windows < WIDEN_BELOW;
+  const coverage = widened ? 0.9 : 0.8;
+  const period = (from: string, to: string, key: string): PeriodForecast => {
+    const so = spent(from > start ? from : start);
+    const range = forecastRange(history, daysBetween(today, to), { seed: `${seed}:${key}`, coverage });
+    return { from, to, ...so, low: so.spentMicros + range.low, mid: so.spentMicros + range.mid, high: so.spentMicros + range.high };
+  };
+
+  const month = period(monthFrom, monthTo, 'month');
+  const [set] = (await store.costConfig('budget')).filter((b) => b.repoId === repoId);
+  const budget = set
+    ? {
+        micros: set.monthlyMicros,
+        status: (month.spentMicros > set.monthlyMicros ? 'over' : month.low > set.monthlyMicros ? 'likely-over' : month.high > set.monthlyMicros ? 'may-exceed' : 'within') as BudgetStatus,
+      }
+    : null;
+  return {
+    status: 'ok',
+    forecast: {
+      repoId,
+      asOf: today,
+      coverage,
+      widened,
+      historyDays: history.length,
+      developers: current.size,
+      unpricedRequests,
+      month: { ...month, budget },
+      sprint: sprint ? { name: sprint.name, ...period(sprint.from.slice(0, 10), ceilDay(sprint.to), `sprint:${sprint.name}`) } : null,
+      accuracy,
+    },
+  };
 }

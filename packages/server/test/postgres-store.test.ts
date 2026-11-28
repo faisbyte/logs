@@ -9,6 +9,7 @@ import { costContract } from '../../core/test/cost/cost-contract.js';
 import { costIngestContract } from '../../core/test/cost/ingest-contract.js';
 import { costReportContract } from '../../core/test/cost/report-contract.js';
 import { costFlagsContract } from '../../core/test/cost/flags-contract.js';
+import { costForecastContract } from '../../core/test/cost/forecast-contract.js';
 import { dataDeletionContract, retentionContract } from '../../core/test/shared/data-contract.js';
 import { openPGlite } from '../src/pglite.js';
 import { migrate, PostgresSummaryStore } from '../src/postgres-store.js';
@@ -35,6 +36,7 @@ costContract('PostgresSummaryStore (PGlite)', fresh);
 costIngestContract('PostgresSummaryStore (PGlite)', fresh);
 costReportContract('PostgresSummaryStore (PGlite)', fresh);
 costFlagsContract('PostgresSummaryStore (PGlite)', fresh);
+costForecastContract('PostgresSummaryStore (PGlite)', fresh);
 
 describe('migrations', () => {
   it('can run again without changing anything', async () => {

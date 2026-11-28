@@ -13,6 +13,7 @@ import { costContract } from '../../core/test/cost/cost-contract.js';
 import { costIngestContract } from '../../core/test/cost/ingest-contract.js';
 import { costReportContract } from '../../core/test/cost/report-contract.js';
 import { costFlagsContract } from '../../core/test/cost/flags-contract.js';
+import { costForecastContract } from '../../core/test/cost/forecast-contract.js';
 import { dataDeletionContract, retentionContract } from '../../core/test/shared/data-contract.js';
 import { migrate, poolSql, PostgresSummaryStore } from '../src/postgres-store.js';
 
@@ -44,5 +45,6 @@ describe.skipIf(!url)('real Postgres', () => {
   costIngestContract('PostgresSummaryStore (node-postgres)', fresh);
   costReportContract('PostgresSummaryStore (node-postgres)', fresh);
   costFlagsContract('PostgresSummaryStore (node-postgres)', fresh);
+  costForecastContract('PostgresSummaryStore (node-postgres)', fresh);
   sessionContract('PostgresSummaryStore (node-postgres)', async (now) => (await fresh(), new PostgresSummaryStore(poolSql(pool), { now })));
 });

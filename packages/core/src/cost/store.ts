@@ -83,6 +83,8 @@ export interface CostConfig {
   ingest: { label: string; hash: string; createdAt: string };
   price: CostPrice;
   retention: { days: number };
+  /** A repo's monthly budget for the forecast (D110). */
+  budget: { repoId: string; monthlyMicros: number };
 }
 
 export interface CostStore {

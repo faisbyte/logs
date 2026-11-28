@@ -72,7 +72,8 @@ export interface CostReport {
 
 export type CostReportResult = { status: 'ok'; report: CostReport } | { status: 'none' | 'off' };
 
-function pricer(prices: CostPrice[]) {
+/** A record's cost: the agent's own estimate, or the price in force that day; null without either. */
+export function pricer(prices: CostPrice[]) {
   return (r: CostRecord): number | null => {
     if (r.costMicros !== null) return r.costMicros;
     const day = r.at.slice(0, 10);
