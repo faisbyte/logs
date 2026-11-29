@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { StatusPill } from '~/components/status-pill';
 import type { CostActionState } from '~/lib/cost-actions';
 import { AGENT, commitUrl, PLACE, usd } from '~/lib/cost-format';
+import { longDay } from '~/lib/dates';
+import { smallButton as button } from '~/lib/ui';
 
 type Target = { agent: string; sessionId: string; developerId: string; note: string };
 export type CostActions = {
@@ -13,7 +15,6 @@ export type CostActions = {
   settle: (id: string) => Promise<CostActionState>;
 };
 
-const button = 'border-line-strong bg-bg-elev text-fg hover:bg-bg-subtle rounded-lg border px-2.5 py-1 transition-colors duration-150 disabled:opacity-60';
 
 /** Runs one action at a time and keeps the server's refusal. */
 function useAction() {
@@ -122,69 +123,82 @@ function Discuss({ session, canFlag, actions }: { session: CostSession; canFlag:
   );
 }
 
-/** One row per session and day. A manager can flag one to discuss; the developer sees the same row and can answer. */
+const count = (n: number) => `${n} ${n === 1 ? 'session' : 'sessions'}`;
+
+/** Sessions grouped under their day, newest first, each day with its total. A manager can flag a session to discuss; the
+ * developer sees the same row and can answer. */
 export function CostSessions({ sessions, scope, ...actions }: { sessions: CostSession[]; scope: 'all' | 'own' } & CostActions) {
-  if (!sessions.length) return <div className="border-line text-fg-muted rounded-lg border border-dashed px-5 py-6 text-sm">No sessions recorded for this period.</div>;
+  if (!sessions.length) return <div className="border-line text-fg-muted rounded-xl border border-dashed px-5 py-6 text-sm">No sessions recorded for this period.</div>;
+  const byDay = new Map<string, CostSession[]>();
+  for (const s of sessions) byDay.set(s.date, [...(byDay.get(s.date) ?? []), s]);
+  const days = [...byDay].sort(([a], [b]) => b.localeCompare(a));
+  const columns = scope === 'all' ? 7 : 6;
   return (
-    <table className="data-table w-full text-sm">
+    <table className="data-table cost-sessions w-full text-sm">
       <caption className="sr-only">Sessions by day, newest first</caption>
       <thead>
         <tr>
-          <th scope="col">Day</th>
+          <th scope="col">Time</th>
           {scope === 'all' ? <th scope="col">Developer</th> : null}
           <th scope="col">Session</th>
-          <th scope="col">Estimated</th>
           <th scope="col">Where</th>
           <th scope="col">Commits</th>
-          <th scope="col">Discuss</th>
+          <th scope="col" className="num">Estimated</th>
+          <th scope="col"><span className="sr-only">Discuss</span></th>
         </tr>
       </thead>
-      <tbody>
-        {sessions.map((s) => (
-          <tr key={`${s.agent} ${s.sessionId} ${s.developerId} ${s.date} ${s.place} ${s.repoId}`}>
-            <td data-label="Day" className="font-mono text-xs whitespace-nowrap">
-              <span>
-                {s.date}
-                <span className="text-fg-subtle block">{`${s.startedAt.slice(11, 16)} to ${s.endedAt.slice(11, 16)} UTC`}</span>
+      {days.map(([date, list]) => (
+        <tbody key={date}>
+          <tr className="day-row">
+            <th scope="row" colSpan={columns}>
+              <span className="flex items-baseline gap-3">
+                <span className="text-fg font-medium">{longDay(date)}</span>
+                <span className="text-fg tabular-nums">{usd(list.reduce((sum, s) => sum + (s.micros ?? 0), 0))}</span>
+                <span className="text-fg-subtle">{count(list.length)}</span>
               </span>
-            </td>
-            {scope === 'all' ? <td data-label="Developer">{s.developerName}</td> : null}
-            <td data-label="Session">
-              <span>
-                <span className="font-mono text-xs">{s.sessionId.slice(0, 8)}</span>
-                <span className="text-fg-subtle block text-xs">{`${AGENT[s.agent]} · ${s.models.join(', ')}`}</span>
-                {s.tickets.length ? <span className="text-fg-muted block font-mono text-xs">{s.tickets.join(' ')}</span> : null}
-              </span>
-            </td>
-            <td data-label="Estimated" className="tabular-nums">{usd(s.micros)}</td>
-            <td data-label="Where">
-              <StatusPill tone="neutral">{PLACE[s.place]}</StatusPill>
-            </td>
-            <td data-label="Commits" className="font-mono text-xs">
-              <span>
-                {s.commits.length
-                  ? s.commits.map((c) => {
-                      const url = commitUrl(c.repoId, c.sha);
-                      const short = c.sha.slice(0, 7);
-                      return url ? (
-                        <a key={c.sha} href={url} rel="noreferrer" aria-label={`Commit ${short}`} className="mr-2 underline underline-offset-4">
-                          {short}
-                        </a>
-                      ) : (
-                        <span key={c.sha} className="mr-2">
-                          {short}
-                        </span>
-                      );
-                    })
-                  : 'No commit'}
-              </span>
-            </td>
-            <td data-label="Discuss">
-              <Discuss session={s} canFlag={scope === 'all'} actions={actions} />
-            </td>
+            </th>
           </tr>
-        ))}
-      </tbody>
+          {list.map((s) => (
+            <tr key={`${s.agent} ${s.sessionId} ${s.developerId} ${s.date} ${s.place} ${s.repoId}`} data-session="">
+              <td data-label="Time" className="text-fg-subtle font-mono text-xs whitespace-nowrap">{`${s.startedAt.slice(11, 16)} to ${s.endedAt.slice(11, 16)} UTC`}</td>
+              {scope === 'all' ? <td data-label="Developer">{s.developerName}</td> : null}
+              <td data-label="Session">
+                <span>
+                  <span className="font-mono text-xs">{s.sessionId.slice(0, 8)}</span>
+                  <span className="text-fg-subtle block text-xs">{`${AGENT[s.agent]} · ${s.models.join(', ')}`}</span>
+                  {s.tickets.length ? <span className="text-fg-muted block font-mono text-xs">{s.tickets.join(' ')}</span> : null}
+                </span>
+              </td>
+              <td data-label="Where">
+                <StatusPill tone="neutral">{PLACE[s.place]}</StatusPill>
+              </td>
+              <td data-label="Commits" className="font-mono text-xs">
+                <span>
+                  {s.commits.length
+                    ? s.commits.map((c) => {
+                        const url = commitUrl(c.repoId, c.sha);
+                        const short = c.sha.slice(0, 7);
+                        return url ? (
+                          <a key={c.sha} href={url} rel="noreferrer" aria-label={`Commit ${short}`} className="mr-2 underline underline-offset-4">
+                            {short}
+                          </a>
+                        ) : (
+                          <span key={c.sha} className="mr-2">
+                            {short}
+                          </span>
+                        );
+                      })
+                    : <span className="text-fg-subtle font-sans">No commit</span>}
+                </span>
+              </td>
+              <td data-label="Estimated" className="num">{usd(s.micros)}</td>
+              <td data-label="Discuss">
+                <Discuss session={s} canFlag={scope === 'all'} actions={actions} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      ))}
     </table>
   );
 }

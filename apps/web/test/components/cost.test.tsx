@@ -121,3 +121,17 @@ describe('CostSessions', () => {
     expect(container.textContent).not.toMatch(/\brank|top spender|leaderboard|violation|misuse|personal use|suspicious|score/i);
   });
 });
+
+describe('CostSessions by day', () => {
+  it('groups sessions under their day, with the day’s total and count, newest day first', () => {
+    const sessions = [
+      costSession({ date: '2026-04-08', sessionId: 'e0000003', micros: 3_000_000 }),
+      costSession({ date: '2026-04-07', micros: 1_250_000 }),
+      costSession({ date: '2026-04-07', sessionId: 'd0000002', developerId: 'bob', developerName: 'Bob', micros: 2_500_000 }),
+    ];
+    render(<CostSessions sessions={sessions} scope="all" {...actions()} />);
+    const days = screen.getAllByRole('rowheader');
+    expect(days.map((d) => d.textContent)).toEqual(['Wed 8 Apr 2026$3.001 session', 'Tue 7 Apr 2026$3.752 sessions']);
+    expect(screen.getAllByRole('row').filter((r) => r.hasAttribute('data-session'))).toHaveLength(3);
+  });
+});

@@ -36,7 +36,7 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
         <h2 id="brief-heading" className="sr-only">
           The brief for a path
         </h2>
-        <form method="get" className="mb-3 flex flex-wrap items-end gap-2">
+        <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
           <div className="min-w-0 flex-1">
             <label htmlFor="path" className="text-fg-muted block text-[13px]">
               Path or ticket
@@ -44,7 +44,7 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
             <input id="path" name="path" defaultValue={path} placeholder="e.g. packages/core/src/summarize or LOGS-3" className="border-line-strong bg-bg-elev mt-1 w-full rounded-lg border px-3 py-1.5 font-mono text-sm" />
           </div>
           <input type="hidden" name="status" value={tab.status} />
-          <button type="submit" className="border-line-strong bg-bg-elev hover:bg-bg-subtle rounded-lg border px-3 py-1.5 text-sm transition-colors duration-150">
+          <button type="submit" className="bg-fg text-bg hover:bg-fg/90 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.98]">
             Show the brief
           </button>
         </form>

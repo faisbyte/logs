@@ -50,3 +50,30 @@ describe('ForecastPanel', () => {
     expect(container.textContent).not.toMatch(/alice|bob|per developer|each developer/i);
   });
 });
+
+describe('ForecastPanel budget meter', () => {
+  it('draws spent so far, the range and the budget on one scale, and reads it out', () => {
+    const month = { ...forecast().month, budget: { micros: 3_000_000_000, status: 'within' as const } };
+    render(<ForecastPanel result={{ status: 'ok', forecast: forecast({ month }) }} />);
+    const meter = screen.getByRole('img', { name: 'Spent $1,640.00 so far; forecast $1,800.00 to $2,400.00 for the month; budget $3,000.00' });
+    // 1,640 of a 3,000 scale, and the range from 1,800 to 2,400.
+    expect(meter.querySelector('[data-part="spent"]')).toHaveStyle({ width: '54.67%' });
+    expect(meter.querySelector('[data-part="range"]')).toHaveStyle({ left: '60%', width: '20%' });
+    expect(meter.querySelector('[data-part="budget"]')).toHaveStyle({ left: '100%' });
+  });
+
+  it('labels the ends of the scale: zero, and the budget or the top of the range', () => {
+    const month = { ...forecast().month, budget: { micros: 3_000_000_000, status: 'within' as const } };
+    const { rerender } = render(<ForecastPanel result={{ status: 'ok', forecast: forecast({ month }) }} />);
+    expect(screen.getByTestId('meter-scale')).toHaveTextContent(/^\$0\s*\$3,000\.00 budget$/);
+    rerender(<ForecastPanel result={{ status: 'ok', forecast: forecast() }} />);
+    expect(screen.getByTestId('meter-scale')).toHaveTextContent(/^\$0\s*\$2,400\.00$/);
+  });
+
+  it('scales to the top of the range when there is no budget, or the range goes past it', () => {
+    render(<ForecastPanel result={{ status: 'ok', forecast: forecast() }} />);
+    const meter = screen.getByRole('img', { name: /^Spent \$1,640\.00 so far; forecast \$1,800\.00 to \$2,400\.00 for the month$/ });
+    expect(meter.querySelector('[data-part="range"]')).toHaveStyle({ left: '75%', width: '25%' });
+    expect(meter.querySelector('[data-part="budget"]')).toBeNull();
+  });
+});

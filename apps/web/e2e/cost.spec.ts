@@ -16,7 +16,8 @@ async function signIn(page: Page, token: string) {
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).not.toHaveURL(/sign-in/);
 }
-const rows = (page: Page) => page.getByRole('table', { name: /Sessions by day/ }).getByRole('row');
+// Session rows only: the header row and each day's heading row are not sessions.
+const rows = (page: Page) => page.getByRole('table', { name: /Sessions by day/ }).locator('tr[data-session]');
 
 test('a reader without cost access gets no link, no page, and 403 from the server', async ({ page, request }) => {
   await signIn(page, seed().reader);
@@ -37,22 +38,38 @@ test('a manager sees cost by developer, day and session, with commits, and no pr
   await page.goto(COST);
   await expect(page.getByRole('region', { name: 'Totals' }).getByText('$6.50')).toBeVisible();
   await expect(page.getByText('$2.50 of this was on subscriptions: an API-equivalent estimate, not money spent.')).toBeVisible();
-  await expect(rows(page)).toHaveCount(5);
+  await expect(rows(page)).toHaveCount(4);
+  await expect(page.getByRole('rowheader', { name: /^Tue 7 Apr 2026/ })).toContainText('$2.00');
   await expect(page.getByRole('link', { name: 'Commit a1b2c3d' })).toHaveAttribute('href', /github\.com\/acme\/webapp\/commit\/a1b2c3d4/);
   const body = await page.locator('body').innerText();
   for (const text of ['my-novel', 'planted prompt text', 'acme.example', 'acme/api']) expect(body).not.toContain(text);
   await page.getByRole('link', { name: 'Outside company repos' }).click();
-  await expect(rows(page)).toHaveCount(2);
-  await expect(rows(page).nth(1)).toContainText('Bob');
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page).first()).toContainText('Bob');
   // Each click loads a new page: wait for it before the next click, or the click can land on the page before.
   await page.getByRole('link', { name: 'Everywhere' }).click();
   await expect(page).not.toHaveURL(/place=/);
   await page.getByRole('link', { name: 'Alice', exact: true }).click();
   await expect(page).toHaveURL(/developer=alice/);
-  await expect(rows(page)).toHaveCount(3);
+  await expect(rows(page)).toHaveCount(2);
   await page.getByRole('link', { name: 'Show everyone' }).click();
   await expect(page).not.toHaveURL(/developer=/);
-  await expect(rows(page)).toHaveCount(5);
+  await expect(rows(page)).toHaveCount(4);
+});
+
+test('the period presets and the daily chart follow the period chosen', async ({ page }) => {
+  await signIn(page, seed().manager);
+  await page.goto('/cost');
+  const presets = page.getByRole('navigation', { name: 'Period' });
+  await expect(presets.getByRole('link', { name: 'Last 30 days' })).toHaveAttribute('aria-current', 'true');
+  await presets.getByRole('link', { name: 'Sprint 7' }).click();
+  await expect(page).toHaveURL(/sprint=Sprint\+7/);
+  await expect(presets.getByRole('link', { name: 'Sprint 7' })).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByText('6 Apr to 19 Apr 2026')).toBeVisible();
+  const chart = page.getByRole('figure', { name: 'Cost by day' });
+  await expect(chart.getByRole('listitem')).toHaveCount(14);
+  await expect(chart.getByText('Wed 8 Apr: $3.00, all of it elsewhere')).toBeAttached();
+  await expect(chart.getByText('Tue 7 Apr: $2.00')).toBeAttached();
 });
 
 test('a manager downloads the same rows as CSV', async ({ page }) => {
@@ -68,7 +85,7 @@ test('a developer sees only their own rows, exactly, and what is recorded', asyn
   await signIn(page, seed().developer);
   await page.goto(COST);
   await expect(page.getByRole('heading', { level: 1, name: 'Your AI cost' })).toBeVisible();
-  await expect(rows(page)).toHaveCount(3);
+  await expect(rows(page)).toHaveCount(2);
   await expect(page.getByText('Bob')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Flag to discuss/ })).toHaveCount(0);
   await expect(page.getByText(/^What is recorded: for each AI request/)).toBeVisible();

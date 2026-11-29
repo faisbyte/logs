@@ -4,6 +4,9 @@
 export const button =
   'border-line-strong bg-bg-elev text-fg hover:bg-bg-subtle inline-flex items-center justify-center rounded-lg border px-3 py-1.5 text-sm transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:opacity-60';
 
+export const smallButton =
+  'border-line-strong bg-bg-elev text-fg hover:bg-bg-subtle inline-flex items-center justify-center rounded-lg border px-2.5 py-1 text-sm transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:opacity-60';
+
 /** The one primary action on a view: ink on paper, paper on ink. */
 export const primaryButton =
   'bg-fg text-bg hover:bg-fg/90 inline-flex items-center justify-center rounded-lg px-3.5 py-1.5 text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:opacity-60';

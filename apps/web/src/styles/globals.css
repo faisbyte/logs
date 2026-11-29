@@ -180,6 +180,15 @@
   .term-kind[data-kind="decision"] { color: var(--term-blue); }
   .term-kind[data-kind="convention"] { color: var(--term-violet); }
 
+  /* Chart bars: ink for work in the shared repo, a lighter neutral for work elsewhere. No accent: neither is a verdict. */
+  .bar-shared { background-color: color-mix(in srgb, var(--fg) 78%, transparent); }
+  .bar-elsewhere { background-color: color-mix(in srgb, var(--fg) 32%, transparent); }
+  /* The forecast range on the budget meter: a band over the track, hatched so it reads as not yet spent. */
+  .bar-range {
+    border: 1px solid color-mix(in srgb, var(--fg) 55%, transparent);
+    background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--fg) 22%, transparent) 0 3px, transparent 3px 6px);
+  }
+
   /* Dense tables for scanning; under 40rem each row stacks into labelled lines, so nothing scrolls sideways. */
   .data-table {
     border-collapse: collapse;
@@ -203,6 +212,15 @@
   /* Only a row that is one link reads as clickable. */
   .data-table tbody tr:has(.row-link) { cursor: pointer; transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1); }
   .data-table tbody tr:has(.row-link):hover { background-color: var(--bg-subtle); }
+  /* A day heading inside a grouped table: the logbook's date line. */
+  .data-table .day-row th {
+    padding: 1.25rem 0.75rem 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: var(--fg);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .data-table tbody:first-of-type .day-row th { padding-top: 0.75rem; }
   .row-link::after { content: ""; position: absolute; inset: 0; }
   .row-link:focus-visible { outline: none; }
   .data-table tbody tr:has(.row-link:focus-visible) { outline: 2px solid var(--fg); outline-offset: -2px; background-color: var(--bg-subtle); }
@@ -224,6 +242,8 @@
       padding-top: 0.125rem;
     }
     .data-table td.num { text-align: left; }
+    .data-table tr.day-row { border: 0; border-radius: 0; padding: 0; margin: 1.25rem 0 0.5rem; }
+    .data-table .day-row th { display: block; padding: 0 0 0.5rem; }
   }
 
   /* A row arriving: the one kind of motion the dashboard uses, because it carries state. */
