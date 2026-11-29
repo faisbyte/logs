@@ -14,7 +14,7 @@ function Part({ id, title, all, children }: { id: string; title: string; all?: {
   return (
     <section aria-labelledby={id} className="mt-10">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id={id} className="text-lg font-semibold">
+        <h2 id={id} className="text-xl font-medium">
           {title}
         </h2>
         {all ? (

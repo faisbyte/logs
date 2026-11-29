@@ -1724,3 +1724,34 @@ Option B. Logout that really revokes and a 12-hour blast radius are worth one sm
   - Resolved follow-ups aren't marked, because pushed summaries don't record them; only the digest's model works that out.
   - Grouping by ticket has no second level by area of the code.
 - **Not done:** the paid check that an agent given the log avoids a teammate's recorded mistake (14.7). Its cost will be estimated before any run.
+
+## D114. The dashboard redesign: quiet chrome, and the richness on the Cost page
+
+- **Date:** 2026-11-30
+- **Why:** the owner said the dashboard looked generated. A pass with the unslop method found the usual signs:
+  - numbered uppercase labels over every heading (`01 / DIGESTS`);
+  - uppercase, tracked mono table headers and form labels;
+  - a fake terminal window with traffic-light dots, and a `>_` prompt in the wordmark;
+  - outlined pills for every status and filter;
+  - no mark on the current page in the nav;
+  - and on the Cost page, a wall of forecast text over a flat list of 40 sessions, with no picture of the spending at all.
+- **Decision:** keep the features, wording rules, accent meanings and tokens (D93 to D95), and change the craft. The direction and rules are in `docs/dashboard-design.md`.
+  - Page openings are a plain heading and one line. Labels and headers are sentence case. Mono is kept for what the machine says.
+  - A status is a dot and a word. Filters are segmented controls. Controls share one module (`lib/ui.ts`). The nav marks the current view.
+  - The terminal panel is labelled with its command, without window chrome. The wordmark is a ruled logbook page.
+  - The Cost page gains a chart of cost by day, a budget meter on the forecast, period presets, a row of figures, and sessions grouped under their day with its total.
+- **Kept neutral on purpose:** the chart shows work elsewhere in a lighter tone, not amber, because it is a question to ask, not a warning (D106). Developers are listed by name, never ranked, and the chart has no per-developer series (D107, D110).
+- **Tests:** written first for each new piece: the daily totals, the chart's text for screen readers and its scale, the period presets, the day groups, the meter's positions and labels, and the current page in the nav. The browser tests gained the presets and the chart, and count session rows rather than table rows. All 44 pass, with axe in both themes, 3:1 focus rings and no sideways scrolling at 360px.
+
+## D115. Test audit across the phases (2026-11-30)
+
+- **Asked:** look at every phase again for testing that is incomplete or should be run again.
+- **Re-run against real things:**
+  - The parsers against every session file on this machine: 7 Claude Code files (versions up to 2.1.332) and 5 Codex files (up to 0.81), all parsed with no errors. This repo's own session parsed to the last few minutes. Counts and versions only were printed.
+  - The store contracts against real Postgres 16 in Docker, and email through Mailpit: 119 passed.
+  - The Docker Compose stack, with the collector: run before merging.
+- **Gaps found and closed:**
+  - **The team log only ran on the in-memory store.** It slices dates as text, so a store returning another date format would break it. It is now a contract on memory, PGlite and real Postgres, including after delete-my-data and retention, which had no team-log test at all. All passed. A deliberate break of the time format made it fail, so it can catch one.
+  - **`sprintdigest mcp` was never run as a process.** The tests fed lines in-process, so the stdin wiring in `bin.ts` was untested. A test now spawns the built binary, speaks JSON-RPC over real stdio to a store over HTTP, and checks the token is sent and never printed. Removing the wiring made it fail.
+- **Found on the way:** `pnpm build` (incremental `tsc -b`) doesn't replace an edited `dist/` file when the sources haven't changed. Only a forced build does. This only matters when someone edits build output by hand.
+- **Still waiting, because they cost money or need people** (unchanged): the live summary, digest and context evals; the Phase 8 and 14.7 agent experiments; Phase 12's real bills and Codex; Phase 13's real-data backtest; a multi-developer sprint.

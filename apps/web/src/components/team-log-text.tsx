@@ -8,7 +8,7 @@ export function TeamLogText({ markdown }: { markdown: string }) {
   const tokens = Math.round((n * 1.3) / 100) * 100;
   return (
     <div>
-      <p className="text-fg-subtle font-mono text-xs">{`${n.toLocaleString('en-US')} words, about ${tokens.toLocaleString('en-US')} tokens.`}</p>
+      <p className="text-fg-subtle text-[13px]">{`${n.toLocaleString('en-US')} words, about ${tokens.toLocaleString('en-US')} tokens.`}</p>
       <pre className="border-line bg-bg-elev mt-2 overflow-x-auto rounded-lg border p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words">{markdown}</pre>
     </div>
   );

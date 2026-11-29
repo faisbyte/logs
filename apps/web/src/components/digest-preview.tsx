@@ -12,7 +12,7 @@ export function JargonCallout({ warnings }: { warnings: readonly string[] }) {
   const title = `${terms.length} ${terms.length === 1 ? 'term' : 'terms'} a stakeholder may not know`;
   return (
     <section role="note" aria-labelledby="jargon-heading" className="callout-attention no-print rounded-md border px-4 py-3 text-sm">
-      <h2 id="jargon-heading" className="font-semibold">
+      <h2 id="jargon-heading" className="font-medium">
         {title}
       </h2>
       <ul className="mt-2 flex flex-wrap gap-1.5">

@@ -87,7 +87,7 @@ export function RecentSessions({ sessions }: { sessions: SessionRow[] }) {
               )}
             </td>
             <td data-label="Tickets" className="font-mono text-xs">
-              {s.tickets.length ? <span className="text-fg">{s.tickets.join(' ')}</span> : <span className="text-fg-subtle font-sans italic">No ticket</span>}
+              {s.tickets.length ? <span className="text-fg">{s.tickets.join(' ')}</span> : <span className="text-fg-subtle font-sans">No ticket</span>}
             </td>
             <td data-label="AI involvement" className="text-fg-muted">
               {s.ai}

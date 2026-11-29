@@ -52,7 +52,7 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
       </section>
 
       <section aria-labelledby="items-heading" className="mt-10">
-        <h2 id="items-heading" className="text-lg font-semibold">
+        <h2 id="items-heading" className="text-xl font-medium">
           Items
         </h2>
         <nav aria-label="Item status" className="mt-3">

@@ -62,7 +62,7 @@ export function TicketTable({ groups }: { groups: TicketRowGroup[] }) {
                         {t.key}
                       </Link>
                     </td>
-                    <td data-label="Title" className={t.title ? '' : 'text-fg-subtle italic'}>
+                    <td data-label="Title" className={t.title ? '' : 'text-fg-subtle'}>
                       {t.title ?? 'No title'}
                     </td>
                     <td data-label="Summaries" className="text-fg-muted">

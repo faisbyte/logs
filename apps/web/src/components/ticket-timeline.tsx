@@ -9,7 +9,7 @@ const day = (iso: string) => iso.slice(0, 10);
 /** A list's label, with the digest's small marker: blue for decisions, amber for what was tried and dropped. */
 function Label({ marker, children }: { marker?: 'decision' | 'attention'; children: ReactNode }) {
   return (
-    <p data-marker={marker} className="mt-4 text-sm font-semibold">
+    <p data-marker={marker} className="mt-4 text-sm font-medium">
       {marker ? <span className="marker" data-marker={marker} aria-hidden="true" /> : null}
       {children}
     </p>
@@ -22,8 +22,8 @@ function Entry({ s: stored }: { s: StoredSummary }) {
   return (
     <li aria-label={`${when}, ${stored.developerName}`} className="relative pb-8 pl-6 last:pb-0">
       <span aria-hidden="true" className="bg-line-strong absolute top-1.5 left-0 size-2 rounded-full" />
-      <div className="text-fg-subtle flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-xs">
-        <span>{when}</span>
+      <div className="text-fg-subtle flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px]">
+        <span className="font-mono text-xs">{when}</span>
         <span className="text-fg-muted font-sans text-sm">{stored.developerName}</span>
         {/* Every entry is approved; only how it was approved can differ. Nobody read an auto-approved one before it was shared. */}
         {s.editedByDeveloper ? <StatusPill tone="neutral">{TERMS.editedByDeveloper}</StatusPill> : null}
@@ -31,7 +31,7 @@ function Entry({ s: stored }: { s: StoredSummary }) {
         <StatusPill tone="neutral">{OUTCOME[s.outcome]}</StatusPill>
         <span>AI involvement: {s.aiInvolvement}</span>
       </div>
-      <h3 className="mt-2 font-semibold text-pretty">{s.goal}</h3>
+      <h3 className="mt-2 font-medium text-pretty">{s.goal}</h3>
       <p className="text-fg-muted mt-1 text-sm leading-relaxed text-pretty">{s.whatWasDone}</p>
       {s.decisions.length ? (
         <>
@@ -39,7 +39,7 @@ function Entry({ s: stored }: { s: StoredSummary }) {
           <ul className="marker:text-fg-subtle mt-1 list-disc space-y-1 pl-5 text-sm">
             {s.decisions.map((d, i) => (
               <li key={i}>
-                {d.decision} <span className="text-fg-subtle font-mono text-xs">Why:</span> <span className="text-fg-muted">{d.reason}</span>
+                {d.decision} <span className="text-fg-subtle">Why:</span> <span className="text-fg-muted">{d.reason}</span>
               </li>
             ))}
           </ul>
@@ -51,7 +51,7 @@ function Entry({ s: stored }: { s: StoredSummary }) {
           <ul className="marker:text-fg-subtle mt-1 list-disc space-y-1 pl-5 text-sm">
             {s.rejectedApproaches.map((r, i) => (
               <li key={i}>
-                {r.approach} <span className="text-fg-subtle font-mono text-xs">Why:</span> <span className="text-fg-muted">{r.reason}</span>
+                {r.approach} <span className="text-fg-subtle">Why:</span> <span className="text-fg-muted">{r.reason}</span>
               </li>
             ))}
           </ul>
