@@ -15,6 +15,7 @@ import { costReportContract } from '../../core/test/cost/report-contract.js';
 import { costFlagsContract } from '../../core/test/cost/flags-contract.js';
 import { costForecastContract } from '../../core/test/cost/forecast-contract.js';
 import { dataDeletionContract, retentionContract } from '../../core/test/shared/data-contract.js';
+import { teamLogContract } from '../../core/test/context/team-log-contract.js';
 import { migrate, poolSql, PostgresSummaryStore } from '../src/postgres-store.js';
 
 const url = process.env.DIGEST_TEST_DATABASE_URL;
@@ -46,5 +47,6 @@ describe.skipIf(!url)('real Postgres', () => {
   costReportContract('PostgresSummaryStore (node-postgres)', fresh);
   costFlagsContract('PostgresSummaryStore (node-postgres)', fresh);
   costForecastContract('PostgresSummaryStore (node-postgres)', fresh);
+  teamLogContract('PostgresSummaryStore (node-postgres)', fresh);
   sessionContract('PostgresSummaryStore (node-postgres)', async (now) => (await fresh(), new PostgresSummaryStore(poolSql(pool), { now })));
 });

@@ -11,6 +11,7 @@ import { costReportContract } from '../cost/report-contract.js';
 import { costFlagsContract } from '../cost/flags-contract.js';
 import { costForecastContract } from '../cost/forecast-contract.js';
 import { dataDeletionContract, retentionContract } from './data-contract.js';
+import { teamLogContract } from '../context/team-log-contract.js';
 
 summaryStoreContract('InMemorySummaryStore', () => new InMemorySummaryStore());
 ticketStoreContract('InMemorySummaryStore', () => new InMemorySummaryStore());
@@ -25,3 +26,4 @@ costIngestContract('InMemorySummaryStore', () => new InMemorySummaryStore());
 costReportContract('InMemorySummaryStore', () => new InMemorySummaryStore());
 costFlagsContract('InMemorySummaryStore', () => new InMemorySummaryStore());
 costForecastContract('InMemorySummaryStore', () => new InMemorySummaryStore());
+teamLogContract('InMemorySummaryStore', () => new InMemorySummaryStore());
