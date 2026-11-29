@@ -25,14 +25,14 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const estimate = period ? await api.estimate(me.repoId, period).catch((err: unknown) => (err instanceof ApiError ? err : Promise.reject(err))) : null;
   return (
     <>
-      <SectionHeader index="02" label="Reports" title="Write a team report" line="A plain-language report of the team's shared AI work for any sprint or date range. You see the cost before anything is written." />
+      <SectionHeader title="Write a team report" line="A plain-language report of the team's shared AI work for any sprint or date range. You see the cost before anything is written." />
 
       <form method="get" className="border-line mt-8 grid max-w-3xl gap-4 rounded-lg border p-4 sm:grid-cols-[1fr_auto_1fr_1fr_auto] sm:items-end">
         <div>
-          <label htmlFor="sprint" className="text-fg-subtle block font-mono text-xs uppercase">
+          <label htmlFor="sprint" className="text-fg-muted block text-[13px]">
             Sprint
           </label>
-          <select id="sprint" name="sprint" defaultValue={search.sprint ?? ''} className="border-line-strong bg-bg-elev mt-1 w-full rounded-md border px-2 py-1.5 text-sm">
+          <select id="sprint" name="sprint" defaultValue={search.sprint ?? ''} className="border-line-strong bg-bg-elev mt-1 w-full rounded-lg border px-2 py-1.5 text-sm">
             <option value="">{sprints.length ? 'Choose a sprint' : 'No sprints yet'}</option>
             {sprints.map((s) => (
               <option key={s.name} value={s.name}>
@@ -41,20 +41,20 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             ))}
           </select>
         </div>
-        <p className="text-fg-subtle pb-2 text-center font-mono text-xs">or</p>
+        <p className="text-fg-subtle pb-2 text-center text-[13px]">or</p>
         <div>
-          <label htmlFor="from" className="text-fg-subtle block font-mono text-xs uppercase">
+          <label htmlFor="from" className="text-fg-muted block text-[13px]">
             From
           </label>
-          <input id="from" name="from" type="date" defaultValue={search.from} className="border-line-strong bg-bg-elev mt-1 w-full rounded-md border px-2 py-1.5 font-mono text-sm" />
+          <input id="from" name="from" type="date" defaultValue={search.from} className="border-line-strong bg-bg-elev mt-1 w-full rounded-lg border px-2 py-1.5 font-mono text-sm" />
         </div>
         <div>
-          <label htmlFor="to" className="text-fg-subtle block font-mono text-xs uppercase">
+          <label htmlFor="to" className="text-fg-muted block text-[13px]">
             To (not included)
           </label>
-          <input id="to" name="to" type="date" defaultValue={search.to} className="border-line-strong bg-bg-elev mt-1 w-full rounded-md border px-2 py-1.5 font-mono text-sm" />
+          <input id="to" name="to" type="date" defaultValue={search.to} className="border-line-strong bg-bg-elev mt-1 w-full rounded-lg border px-2 py-1.5 font-mono text-sm" />
         </div>
-        <button type="submit" className="border-line-strong hover:bg-bg-subtle rounded-md border px-3 py-1.5 text-sm">
+        <button type="submit" className="border-line-strong bg-bg-elev hover:bg-bg-subtle rounded-lg border px-3 py-1.5 text-sm transition-colors duration-150">
           Check the cost
         </button>
       </form>
@@ -65,7 +65,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         </p>
       ) : estimate && period ? (
         <section aria-labelledby="estimate-heading" className="mt-8 max-w-3xl">
-          <SectionHeader index="03" label="Estimate" title={'sprint' in period ? period.sprint : `${period.from} to ${period.to}`} level={2} id="estimate-heading" />
+          <SectionHeader title={'sprint' in period ? period.sprint : `${period.from} to ${period.to}`} level={2} id="estimate-heading" />
           <div className="mt-4">
             <ReportEstimate estimate={estimate} />
           </div>

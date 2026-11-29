@@ -15,7 +15,7 @@ export function CostTotals({ report }: { report: CostReport }) {
         <dl className="mt-4 grid gap-x-8 gap-y-3 text-sm sm:flex sm:flex-wrap">
           {places.map((p) => (
             <div key={p}>
-              <dt className="text-fg-subtle font-mono text-xs uppercase">{PLACE[p]}</dt>
+              <dt className="text-fg-subtle text-[13px]">{PLACE[p]}</dt>
               <dd className="tabular-nums">{usd(report.places[p])}</dd>
             </div>
           ))}
@@ -38,7 +38,7 @@ export function CostBreakdown({ report, hrefFor }: { report: CostReport; hrefFor
     <div className="grid items-start gap-8 lg:grid-cols-2">
       {report.scope === 'all' && report.developers.length ? (
         <table className="data-table w-full text-sm">
-          <caption className="text-fg-subtle mb-2 text-left font-mono text-xs whitespace-nowrap uppercase">Cost by developer</caption>
+          <caption className="text-fg-muted mb-2 text-left text-sm font-medium whitespace-nowrap">Cost by developer</caption>
           <thead>
             <tr>
               <th scope="col">Developer</th>
@@ -63,7 +63,7 @@ export function CostBreakdown({ report, hrefFor }: { report: CostReport; hrefFor
       ) : null}
       {report.tickets.length ? (
         <table className="data-table w-full text-sm">
-          <caption className="text-fg-subtle mb-2 text-left font-mono text-xs whitespace-nowrap uppercase">Cost by ticket</caption>
+          <caption className="text-fg-muted mb-2 text-left text-sm font-medium whitespace-nowrap">Cost by ticket</caption>
           <thead>
             <tr>
               <th scope="col">Ticket</th>
@@ -84,7 +84,7 @@ export function CostBreakdown({ report, hrefFor }: { report: CostReport; hrefFor
       ) : null}
       {report.models.length ? (
         <table className="data-table w-full text-sm">
-          <caption className="text-fg-subtle mb-2 text-left font-mono text-xs whitespace-nowrap uppercase">Cost by model</caption>
+          <caption className="text-fg-muted mb-2 text-left text-sm font-medium whitespace-nowrap">Cost by model</caption>
           <thead>
             <tr>
               <th scope="col">Model</th>

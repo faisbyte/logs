@@ -106,7 +106,7 @@ export function PreviewNotice({ previews }: { previews: PreviewRow[] }) {
   if (!previews.length) return null;
   return (
     <section aria-labelledby="preview-heading" className="border-line-strong bg-bg-elev rounded-lg border px-5 py-4">
-      <h2 id="preview-heading" className="text-fg-subtle font-mono text-xs tracking-wide uppercase">
+      <h2 id="preview-heading" className="text-fg-muted text-sm font-medium">
         In preview
       </h2>
       <ul className="mt-2 space-y-2 text-sm">

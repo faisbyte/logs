@@ -40,7 +40,7 @@ export function TicketTable({ groups }: { groups: TicketRowGroup[] }) {
     <div className="space-y-10">
       {groups.map((group) => (
         <section key={group.sprint} aria-labelledby={headingId(group.sprint)}>
-          <h2 id={headingId(group.sprint)} className="text-fg-subtle font-mono text-xs tracking-wide uppercase">
+          <h2 id={headingId(group.sprint)} className="text-fg-muted text-sm font-medium">
             {group.sprint}
           </h2>
           {group.tickets.length ? (

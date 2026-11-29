@@ -23,7 +23,7 @@ export default async function DigestPage({ params }: { params: Promise<{ id: str
   return (
     <div className="mx-auto max-w-3xl">
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <Link href="/digests" className="text-fg-muted hover:text-fg font-mono text-xs">
+        <Link href="/digests" className="text-fg-muted hover:text-fg text-sm">
           ← All digests
         </Link>
         <PrintButton />

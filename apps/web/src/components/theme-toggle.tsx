@@ -57,7 +57,7 @@ export function ThemeToggle({ defaultTheme }: { defaultTheme?: ThemePreference }
   }
 
   return (
-    <div role="group" aria-label="Colour theme" className="border-line bg-bg-elev flex items-center rounded-full border p-0.5">
+    <div role="group" aria-label="Colour theme" className="border-line bg-bg-elev flex items-center rounded-lg border p-0.5">
       {OPTIONS.map(({ value, label, Icon }) => {
         const active = pref === value;
         return (
@@ -68,7 +68,7 @@ export function ThemeToggle({ defaultTheme }: { defaultTheme?: ThemePreference }
             aria-pressed={active}
             title={label}
             onClick={() => choose(value)}
-            className={`grid size-7 place-items-center rounded-full transition-colors ${active ? 'bg-bg-subtle text-fg' : 'text-fg-subtle hover:text-fg'}`}
+            className={`grid size-7 place-items-center rounded-md transition-colors duration-150 ${active ? 'bg-bg-subtle text-fg' : 'text-fg-subtle hover:text-fg'}`}
           >
             <Icon className="size-3.5" aria-hidden="true" />
           </button>

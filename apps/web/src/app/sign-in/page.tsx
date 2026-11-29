@@ -11,7 +11,7 @@ export default async function SignInPage() {
   if (await viewer().catch(() => null)) redirect('/digests');
   return (
     <>
-      <SectionHeader index="00" label="Sign in" title="Sign in to logs" line={<>Paste the developer or reader token an admin issued with <code className="font-mono text-[0.9em]">{SERVER_CLI} token</code>.</>} />
+      <SectionHeader title="Sign in to logs" line={<>Paste the developer or reader token an admin issued with <code className="font-mono text-[0.9em]">{SERVER_CLI} token</code>.</>} />
       <SignInForm />
     </>
   );

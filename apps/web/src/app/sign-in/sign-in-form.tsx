@@ -19,7 +19,7 @@ export function SignInForm() {
         required
         aria-describedby={state.error ? 'token-error token-help' : 'token-help'}
         aria-invalid={state.error ? true : undefined}
-        className="border-line-strong bg-bg-elev w-full rounded-md border px-3 py-2 font-mono text-sm"
+        className="border-line-strong bg-bg-elev w-full rounded-lg border px-3 py-2 font-mono text-sm"
       />
       <p id="token-help" className="text-fg-muted text-sm">
         It is sent once to the logs server and swapped for a session that lasts 12 hours. The token itself isn&apos;t kept in this browser.
@@ -29,7 +29,7 @@ export function SignInForm() {
           {state.error}
         </p>
       ) : null}
-      <button type="submit" disabled={pending} className="bg-fg text-bg rounded-md px-4 py-2 text-sm font-medium disabled:opacity-60">
+      <button type="submit" disabled={pending} className="bg-fg text-bg hover:bg-fg/90 rounded-lg px-4 py-2 text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:opacity-60">
         {pending ? 'Signing in…' : 'Sign in'}
       </button>
     </form>

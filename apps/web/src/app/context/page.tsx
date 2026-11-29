@@ -30,7 +30,7 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
   const href = (status: string) => `/context?${new URLSearchParams({ ...(path ? { path } : {}), status })}`;
   return (
     <>
-      <SectionHeader index="04" label="Context" title="Team context" line="The decisions, conventions and pitfalls distilled from approved summaries, and the brief an agent gets for a path." />
+      <SectionHeader title="Team context" line="The decisions, conventions and pitfalls distilled from approved summaries, and the brief an agent gets for a path." />
 
       <section aria-labelledby="brief-heading" className="mt-8 max-w-4xl">
         <h2 id="brief-heading" className="sr-only">
@@ -38,13 +38,13 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
         </h2>
         <form method="get" className="mb-3 flex flex-wrap items-end gap-2">
           <div className="min-w-0 flex-1">
-            <label htmlFor="path" className="text-fg-subtle block font-mono text-xs uppercase">
+            <label htmlFor="path" className="text-fg-muted block text-[13px]">
               Path or ticket
             </label>
-            <input id="path" name="path" defaultValue={path} placeholder="e.g. packages/core/src/summarize or LOGS-3" className="border-line-strong bg-bg-elev mt-1 w-full rounded-md border px-3 py-1.5 font-mono text-sm" />
+            <input id="path" name="path" defaultValue={path} placeholder="e.g. packages/core/src/summarize or LOGS-3" className="border-line-strong bg-bg-elev mt-1 w-full rounded-lg border px-3 py-1.5 font-mono text-sm" />
           </div>
           <input type="hidden" name="status" value={tab.status} />
-          <button type="submit" className="border-line-strong hover:bg-bg-subtle rounded-md border px-3 py-1.5 text-sm">
+          <button type="submit" className="border-line-strong bg-bg-elev hover:bg-bg-subtle rounded-lg border px-3 py-1.5 text-sm transition-colors duration-150">
             Show the brief
           </button>
         </form>

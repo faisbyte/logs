@@ -13,8 +13,6 @@ export default async function DigestsPage() {
   return (
     <>
       <SectionHeader
-        index="01"
-        label="Digests"
         title="Digests and reports"
         line={me.role === 'reader' ? 'Every update sent to you, and every report written on demand.' : 'Every update sent to stakeholders and every report, including ones still in preview or withdrawn.'}
       />

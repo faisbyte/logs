@@ -10,7 +10,7 @@ const BUDGET: Record<BudgetStatus, string> = { within: 'Within', 'may-exceed': '
 function Period({ name, p, children }: { name: string; p: PeriodForecast; children?: React.ReactNode }) {
   return (
     <div>
-      <h3 className="text-fg-subtle font-mono text-xs uppercase">{name}</h3>
+      <h3 className="text-fg-subtle text-[13px]">{name}</h3>
       <p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{`${usd(p.low)} to ${usd(p.high)}`}</p>
       <p className="text-fg-muted text-sm">{`most likely ${usd(p.mid)}`}</p>
       <p className="text-fg-muted mt-1 text-sm">{`${usd(p.spentMicros)} spent so far, ${usd(p.thisRepoMicros)} of it on work in this repo.`}</p>

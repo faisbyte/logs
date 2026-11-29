@@ -10,7 +10,7 @@ export default async function TicketsPage() {
   const report = await api.tickets(me.repoId);
   return (
     <>
-      <SectionHeader index="03" label="Tickets" title="Tickets" line="Every ticket with approved AI work, by sprint. Open one for its timeline." />
+      <SectionHeader title="Tickets" line="Every ticket with approved AI work, by sprint. Open one for its timeline." />
       <div className="mt-8">
         <TicketTable groups={ticketRows(report)} />
       </div>

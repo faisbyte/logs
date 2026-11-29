@@ -18,13 +18,15 @@ export default async function TicketPage({ params }: { params: Promise<{ key: st
   const developers = new Set(summaries.map((s) => s.developerId)).size;
   return (
     <div className="max-w-3xl">
-      <Link href="/tickets" className="text-fg-muted hover:text-fg font-mono text-xs">
-        ← All tickets
-      </Link>
-      <div className="mt-4">
+      <nav aria-label="Breadcrumb" className="text-fg-muted text-sm">
+        <Link href="/tickets" className="hover:text-fg underline-offset-4 hover:underline">
+          Tickets
+        </Link>
+        <span aria-hidden="true" className="text-fg-subtle px-2">/</span>
+        <span className="text-fg font-mono text-[13px]">{key}</span>
+      </nav>
+      <div className="mt-3">
         <SectionHeader
-          index="03"
-          label={key}
           title={title ?? key}
           line={`${count(summaries.length, 'approved summary', 'approved summaries')} from ${count(developers, 'developer', 'developers')}, oldest first.`}
         />

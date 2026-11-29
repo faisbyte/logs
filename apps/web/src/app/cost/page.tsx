@@ -13,8 +13,8 @@ import { costPeriod, type CostSearch } from '~/lib/cost-period';
 
 export const metadata: Metadata = { title: 'Cost' };
 
-const field = 'border-line-strong bg-bg-elev mt-1 w-full rounded-md border px-2 py-1.5 text-sm';
-const label = 'text-fg-subtle block font-mono text-xs uppercase';
+const field = 'border-line-strong bg-bg-elev mt-1 w-full rounded-lg border px-2 py-1.5 text-sm';
+const label = 'text-fg-muted block text-[13px]';
 
 export default async function CostPage({ searchParams }: { searchParams: Promise<CostSearch> }) {
   const me = await viewer();
@@ -35,8 +35,6 @@ export default async function CostPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <SectionHeader
-        index="05"
-        label="Cost"
         title={all ? 'AI cost' : 'Your AI cost'}
         line={all ? 'What AI development cost on this repo, by developer, day and session. Developers see their own rows exactly as you do.' : 'Your own AI cost, exactly as managers and POs with cost access see it.'}
       />
@@ -63,7 +61,7 @@ export default async function CostPage({ searchParams }: { searchParams: Promise
             ))}
           </select>
         </div>
-        <p className="text-fg-subtle pb-2 text-center font-mono text-xs">or</p>
+        <p className="text-fg-subtle pb-2 text-center text-[13px]">or</p>
         <div>
           <label htmlFor="from" className={label}>
             From
@@ -76,7 +74,7 @@ export default async function CostPage({ searchParams }: { searchParams: Promise
           </label>
           <input id="to" name="to" type="date" defaultValue={'to' in period ? period.to : ''} className={field} />
         </div>
-        <button type="submit" className="border-line-strong hover:bg-bg-subtle rounded-md border px-3 py-1.5 text-sm">
+        <button type="submit" className="border-line-strong bg-bg-elev hover:bg-bg-subtle rounded-lg border px-3 py-1.5 text-sm transition-colors duration-150">
           Show
         </button>
       </form>

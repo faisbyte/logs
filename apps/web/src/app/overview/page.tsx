@@ -18,7 +18,7 @@ function Part({ id, title, all, children }: { id: string; title: string; all?: {
           {title}
         </h2>
         {all ? (
-          <Link href={all.href} className="text-fg-muted hover:text-fg shrink-0 font-mono text-xs">
+          <Link href={all.href} className="text-fg-muted hover:text-fg shrink-0 text-sm">
             {all.label} →
           </Link>
         ) : null}
@@ -37,8 +37,6 @@ export default async function OverviewPage() {
   return (
     <>
       <SectionHeader
-        index="00"
-        label="Overview"
         title="Repo overview"
         line={`${count(report.summaryCount, 'approved summary', 'approved summaries')} from ${count(report.developerCount, 'developer', 'developers')}, on ${count(tickets, 'ticket', 'tickets')}. ${count(active, 'active context item', 'active context items')}.`}
       />

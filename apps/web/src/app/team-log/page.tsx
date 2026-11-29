@@ -6,8 +6,8 @@ import { teamLogQuery, type TeamLogSearch } from '~/lib/team-log-query';
 
 export const metadata: Metadata = { title: 'Team log' };
 
-const field = 'border-line-strong bg-bg-elev mt-1 w-full rounded-md border px-2 py-1.5 text-sm';
-const label = 'text-fg-subtle block font-mono text-xs uppercase';
+const field = 'border-line-strong bg-bg-elev mt-1 w-full rounded-lg border px-2 py-1.5 text-sm';
+const label = 'text-fg-muted block text-[13px]';
 
 export default async function TeamLogPage({ searchParams }: { searchParams: Promise<TeamLogSearch> }) {
   const me = await developerOnly();
@@ -17,8 +17,6 @@ export default async function TeamLogPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <SectionHeader
-        index="06"
-        label="Team log"
         title="Team log"
         line={<>Every session teammates shared on this repo, in full: what your agent gets from <code className="font-mono text-sm">sprintdigest mcp</code> or <code className="font-mono text-sm">sprintdigest team-log</code>.</>}
       />
@@ -59,7 +57,7 @@ export default async function TeamLogPage({ searchParams }: { searchParams: Prom
           </select>
         </div>
         <div className="flex flex-wrap items-center gap-4 sm:col-span-3">
-          <button type="submit" className="border-line-strong hover:bg-bg-subtle rounded-md border px-3 py-1.5 text-sm">
+          <button type="submit" className="border-line-strong bg-bg-elev hover:bg-bg-subtle rounded-lg border px-3 py-1.5 text-sm transition-colors duration-150">
             Show
           </button>
           <a href={`/team-log/download?${new URLSearchParams(query)}`} className="text-sm underline underline-offset-4">

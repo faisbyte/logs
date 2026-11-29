@@ -13,7 +13,7 @@ export type CostActions = {
   settle: (id: string) => Promise<CostActionState>;
 };
 
-const button = 'border-line-strong text-fg hover:bg-bg-subtle rounded-md border px-2.5 py-1 disabled:opacity-60';
+const button = 'border-line-strong bg-bg-elev text-fg hover:bg-bg-subtle rounded-lg border px-2.5 py-1 transition-colors duration-150 disabled:opacity-60';
 
 /** Runs one action at a time and keeps the server's refusal. */
 function useAction() {
@@ -42,7 +42,7 @@ function NoteForm({ id, label, pending, onSend, onCancel }: { id: string; label:
       <label htmlFor={id} className="text-fg-muted block text-xs">
         {label}
       </label>
-      <textarea id={id} rows={2} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} className="border-line-strong bg-bg-elev mt-1 w-full rounded-md border px-2 py-1 text-sm" />
+      <textarea id={id} rows={2} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} className="border-line-strong bg-bg-elev mt-1 w-full rounded-lg border px-2 py-1 text-sm" />
       <div className="mt-1 flex gap-2">
         <button type="submit" disabled={pending} className={button}>
           {pending ? 'Sending…' : 'Send'}

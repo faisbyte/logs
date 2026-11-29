@@ -22,14 +22,14 @@ export function ReportEstimate({ estimate: e }: { estimate: Estimate }) {
   const state = e.cached ? null : !e.fits ? <StatusPill tone="attention">Over the monthly cap</StatusPill> : <StatusPill tone="safe">Fits under the cap</StatusPill>;
   return (
     <dl className="border-line grid gap-x-6 gap-y-3 rounded-lg border p-4 text-sm sm:grid-cols-[max-content_1fr]">
-      <dt className="text-fg-subtle font-mono text-xs uppercase">Covers</dt>
+      <dt className="text-fg-subtle text-[13px]">Covers</dt>
       <dd>{`${plural(e.summaryCount, 'summary', 'summaries')} from ${plural(e.developerCount, 'developer', 'developers')}`}</dd>
-      <dt className="text-fg-subtle font-mono text-xs uppercase">Cost</dt>
+      <dt className="text-fg-subtle text-[13px]">Cost</dt>
       <dd className="flex flex-wrap items-center gap-2">
         <span className="font-mono">{cost}</span>
         {state}
       </dd>
-      <dt className="text-fg-subtle font-mono text-xs uppercase">This month</dt>
+      <dt className="text-fg-subtle text-[13px]">This month</dt>
       <dd className="font-mono">{`${usd(e.spentUsd)} of ${usd(e.capUsd)} spent since ${e.since}`}</dd>
       {!e.canWrite && e.fits && !e.cached ? (
         <dd className="text-fg-muted sm:col-span-2">The server has no API key, so it can only show reports it has already written.</dd>

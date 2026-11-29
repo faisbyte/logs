@@ -5,10 +5,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ContextTable } from '~/components/context-table';
 import type { RetireState } from '~/lib/context-actions';
 import { ITEM_TYPE } from '~/lib/terms';
+import { button, segment, segmentGroup } from '~/lib/ui';
 
 const TYPES = Object.keys(ITEM_TYPE) as ContextItemType[];
-const chipClass = (on: boolean) =>
-  `rounded-full border px-3 py-1 text-sm ${on ? 'border-fg bg-bg-subtle text-fg' : 'border-line-strong text-fg-muted hover:text-fg'}`;
 
 const matches = (i: ContextItem, q: string) => [i.text, i.reason, i.id, ...i.paths, ...i.tickets].some((t) => t.toLowerCase().includes(q));
 
@@ -66,7 +65,7 @@ export function ContextItems({ items, empty, retire }: { items: ContextItem[]; e
               <button type="button" disabled={pending} onClick={() => confirm(i.id)} className="bg-fg text-bg rounded-md px-2.5 py-1 font-medium disabled:opacity-60">
                 {pending ? 'Retiring…' : 'Retire item'}
               </button>
-              <button type="button" ref={cancel} onClick={() => close(i.id)} className="border-line-strong hover:bg-bg-subtle rounded-md border px-2.5 py-1">
+              <button type="button" ref={cancel} onClick={() => close(i.id)} className="border-line-strong bg-bg-elev hover:bg-bg-subtle rounded-lg border px-2.5 py-1">
                 Cancel
               </button>
             </div>
@@ -94,10 +93,10 @@ export function ContextItems({ items, empty, retire }: { items: ContextItem[]; e
   return (
     <>
       <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-        <div role="group" aria-label="Filter by type" className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label="Filter by type" className={segmentGroup}>
           {TYPES.map((t) => (
-            <button key={t} type="button" aria-pressed={types.includes(t)} onClick={() => toggle(t)} className={chipClass(types.includes(t))}>
-              {ITEM_TYPE[t]} <span className="text-fg-subtle font-mono text-xs">{items.filter((i) => i.type === t).length}</span>
+            <button key={t} type="button" aria-pressed={types.includes(t)} onClick={() => toggle(t)} className={segment(types.includes(t))}>
+              {ITEM_TYPE[t]} <span className="text-fg-subtle tabular-nums">{items.filter((i) => i.type === t).length}</span>
             </button>
           ))}
         </div>
@@ -111,11 +110,11 @@ export function ContextItems({ items, empty, retire }: { items: ContextItem[]; e
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search text, paths, tickets"
-            className="border-line-strong bg-bg-elev w-full rounded-md border px-3 py-1.5 text-sm"
+            className="border-line-strong bg-bg-elev w-full rounded-lg border px-3 py-1.5 text-sm"
           />
         </div>
       </div>
-      <div role="status" className="text-fg-subtle mt-3 font-mono text-xs">
+      <div role="status" className="text-fg-subtle mt-3 text-[13px]">
         <p>
           Showing {shown.length} of {items.length} items
         </p>

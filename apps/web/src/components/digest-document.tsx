@@ -102,7 +102,7 @@ export function DigestDocument({ markdown, caption }: { markdown: string; captio
             <StatusPill tone="attention">Corrected</StatusPill>
           </p>
         ) : null}
-        <h2 className="text-[1.4rem] leading-tight font-semibold tracking-tight text-balance sm:text-2xl">{digest.title}</h2>
+        <h2 className="text-[1.4rem] leading-tight font-medium text-balance sm:text-2xl">{digest.title}</h2>
         {digest.correction ? (
           <p role="note" className="callout-attention mt-4 rounded-md border px-4 py-3 text-[15px] italic">
             {digest.correction}
