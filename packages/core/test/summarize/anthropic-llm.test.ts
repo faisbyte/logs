@@ -1,8 +1,10 @@
 import { inspect } from 'node:util';
+import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it } from 'vitest';
 import { parseClaudeCodeFile } from '../../src/parsers/claude-code.js';
 import { redactSession, type RedactedSession } from '../../src/redact/session.js';
 import { AnthropicLlmClient, type MessagesApi } from '../../src/summarize/anthropic-llm.js';
+import { LlmApiError } from '../../src/summarize/llm.js';
 import { LlmSummarySchema } from '../../src/summarize/schema.js';
 import { summarizeSession } from '../../src/summarize/summarize.js';
 import { claude } from '../fixtures.js';
@@ -60,6 +62,34 @@ describe('AnthropicLlmClient', () => {
   it('reads the key from ANTHROPIC_API_KEY and explains how to set it when missing', () => {
     expect(() => AnthropicLlmClient.fromEnv({}, 'claude-haiku-5-5', 'low')).toThrow(/ANTHROPIC_API_KEY/);
     expect(AnthropicLlmClient.fromEnv({ ANTHROPIC_API_KEY: 'test-key' }, 'claude-haiku-5-5', 'low').model).toBe('claude-haiku-5-5');
+  });
+
+  describe('when the API refuses the request', () => {
+    const failing = (error: Error): MessagesApi => ({ create: () => Promise.reject(error) });
+    const body = (message: string) => ({ type: 'error', error: { type: 'x', message } });
+    const failure = (error: Error) => new AnthropicLlmClient('claude-haiku-5-5', 'low', failing(error)).complete(request(redactSession(parsed))).catch((e: unknown) => e);
+
+    it('says plainly that the key was refused, and what to do', async () => {
+      const err = await failure(new Anthropic.AuthenticationError(401, body('invalid x-api-key'), '401 invalid x-api-key', new Headers()));
+      expect(err).toBeInstanceOf(LlmApiError);
+      expect((err as Error).message).toBe('Anthropic refused the API key in ANTHROPIC_API_KEY. It may have been revoked, deleted or mistyped: make a new key, put it in place and restart.');
+    });
+
+    it('passes on what any other API error says, with its status', async () => {
+      const err = await failure(new Anthropic.BadRequestError(400, body('Your credit balance is too low to access the Anthropic API.'), '400 credit balance too low', new Headers()));
+      expect(err).toBeInstanceOf(LlmApiError);
+      expect((err as Error).message).toBe('The Anthropic API returned an error (400): Your credit balance is too low to access the Anthropic API.');
+    });
+
+    it('says when the API could not be reached', async () => {
+      const err = await failure(new Anthropic.APIConnectionError({ message: 'Connection error.' }));
+      expect((err as Error).message).toBe('Could not reach the Anthropic API: Connection error.');
+    });
+
+    it('leaves any other error as it was', async () => {
+      const original = new TypeError('a bug');
+      expect(await failure(original)).toBe(original);
+    });
   });
 
   it('never exposes the key through serialisation or inspection', () => {

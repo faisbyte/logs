@@ -14,7 +14,7 @@ export { assertRedactedSession, isRedactedSession, redactSession, type DeepReado
 export { isEmptySession } from './empty.js';
 export { condenseSession, chunkSession, chunkTurns, estimateTokens, type Chunk, type CondensedSession } from './summarize/condense.js';
 export { FakeLlmClient } from './summarize/fake-llm.js';
-export { guardRequest, type LlmClient, type LlmRequest, type LlmResponse, type LlmUsage } from './summarize/llm.js';
+export { guardRequest, LlmApiError, type LlmClient, type LlmRequest, type LlmResponse, type LlmUsage } from './summarize/llm.js';
 export { PROMPT_VERSION } from './summarize/prompt.js';
 export { SessionSummarySchema, TicketSourceSchema, type SessionSummary, type TicketSource } from './summarize/schema.js';
 export { DEFAULT_CHUNK_TOKENS, DEFAULT_MODEL, estimateCostUsd, summarizeSettings, type Effort, type SummarizeSettings } from './summarize/settings.js';

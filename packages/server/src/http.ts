@@ -389,6 +389,7 @@ export function createHandler(
     const url = new URL(req.url ?? '/', 'http://digest.local');
     let status: number;
     let body: unknown;
+    let failure: string | null = null;
     const headers: Record<string, string> = { 'content-type': 'application/json' };
     // D101: counted before anything else runs, per token or session (hashed, so no credential is kept), else per address.
     const limiter = url.pathname === '/healthz' ? null : url.pathname === '/v1/logs' ? telemetryLimit : rateLimit;
@@ -405,6 +406,8 @@ export function createHandler(
         status = err instanceof HttpError ? err.status : 500;
         body = { error: err instanceof HttpError ? err.message : 'internal error' };
         if (status === 413) req.resume();
+        // The caller sees only "internal error"; whoever runs the server sees why. No request content is logged.
+        if (status === 500) failure = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
       }
     }
     if (body instanceof Text) {
@@ -414,6 +417,6 @@ export function createHandler(
       res.writeHead(status, headers);
       res.end(JSON.stringify(body));
     }
-    log(`${req.method} ${url.pathname} ${status}`);
+    log(`${req.method} ${url.pathname} ${status}${failure ? `: ${failure}` : ''}`);
   };
 }

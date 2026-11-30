@@ -1755,3 +1755,12 @@ Option B. Logout that really revokes and a 12-hour blast radius are worth one sm
   - **`sprintdigest mcp` was never run as a process.** The tests fed lines in-process, so the stdin wiring in `bin.ts` was untested. A test now spawns the built binary, speaks JSON-RPC over real stdio to a store over HTTP, and checks the token is sent and never printed. Removing the wiring made it fail.
 - **Found on the way:** `pnpm build` (incremental `tsc -b`) doesn't replace an edited `dist/` file when the sources haven't changed. Only a forced build does. This only matters when someone edits build output by hand.
 - **Still waiting, because they cost money or need people** (unchanged): the live summary, digest and context evals; the Phase 8 and 14.7 agent experiments; Phase 12's real bills and Codex; Phase 13's real-data backtest; a multi-developer sprint.
+
+## D116. Model API errors are said plainly, and unexpected failures are logged (2026-11-30)
+
+- **Found:** with a revoked key, "Write the report" showed only "internal error", and the server's terminal showed only `POST /v1/reports 500`. The SDK's 401 was neither a digest failure nor logged anywhere.
+- **Decision:**
+  - The Anthropic client turns SDK errors into `LlmApiError` with a plain message: a refused key says so and what to do; any other status passes on what the API said; an unreachable API says it couldn't be reached. Other errors are passed on as they were. The key is never part of a message.
+  - A digest or report that hits one fails like one that failed its checks: the reason is shown, with status 502, instead of "internal error".
+  - Any unexpected failure is still "internal error" to the caller, but the server's request log line now ends with the error's name and message. No request content is logged.
+- **Why:** the owner couldn't tell a revoked key from a bug. The person running the server needs the cause; the caller doesn't.

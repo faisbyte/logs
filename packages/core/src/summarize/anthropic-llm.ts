@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
-import { guardRequest, type LlmClient, type LlmRequest, type LlmResponse } from './llm.js';
+import { guardRequest, LlmApiError, type LlmClient, type LlmRequest, type LlmResponse } from './llm.js';
 import type { Effort } from './settings.js';
 
 /** The slice of the SDK this client uses; tests stand it in for the network. */
@@ -9,6 +9,15 @@ export interface MessagesApi {
 }
 
 export class MissingApiKeyError extends Error {}
+
+/** An SDK error in plain words; anything else is passed on as it was. The key is never part of the message. */
+function apiError(err: unknown): unknown {
+  if (!(err instanceof Anthropic.APIError)) return err;
+  if (err.status === 401) return new LlmApiError('Anthropic refused the API key in ANTHROPIC_API_KEY. It may have been revoked, deleted or mistyped: make a new key, put it in place and restart.');
+  if (err.status === undefined) return new LlmApiError(`Could not reach the Anthropic API: ${err.message}`);
+  const said = (err.error as { error?: { message?: string } } | undefined)?.error?.message ?? err.message;
+  return new LlmApiError(`The Anthropic API returned an error (${err.status}): ${said}`);
+}
 
 /** The real model. Only redacted, condensed text reaches it (guardRequest), using the developer's own key. */
 export class AnthropicLlmClient implements LlmClient {
@@ -34,13 +43,17 @@ export class AnthropicLlmClient implements LlmClient {
   async complete(request: LlmRequest): Promise<LlmResponse> {
     guardRequest(request);
     // Haiku 5.5 and newer reject temperature/top_p/top_k and assistant prefill; JSON comes from structured outputs.
-    const response = await this.#messages.create({
-      model: this.model,
-      max_tokens: request.maxTokens,
-      system: request.system,
-      messages: request.messages.map((m) => ({ role: m.role, content: m.content })),
-      output_config: { effort: this.effort, format: zodOutputFormat(request.schema) },
-    });
+    const response = await this.#messages
+      .create({
+        model: this.model,
+        max_tokens: request.maxTokens,
+        system: request.system,
+        messages: request.messages.map((m) => ({ role: m.role, content: m.content })),
+        output_config: { effort: this.effort, format: zodOutputFormat(request.schema) },
+      })
+      .catch((err: unknown) => {
+        throw apiError(err);
+      });
     const text = response.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
     return {
       text,

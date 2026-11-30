@@ -1,7 +1,7 @@
 import { DigestError, estimateDigestCost, generateDigest, type Digest } from '../digest/generate.js';
 import { digestInput, type DigestInput } from '../digest/input.js';
 import { DIGEST_PROMPT_VERSION } from '../digest/prompt.js';
-import type { LlmClient } from '../summarize/llm.js';
+import { LlmApiError, type LlmClient } from '../summarize/llm.js';
 import type { DigestStore, NewDigest, StoredDigest } from './digests.js';
 import { reportSummaryKeys, ticketReport, type TicketReportFilter } from './ticket-report.js';
 import type { SharedStore } from './tickets.js';
@@ -62,7 +62,8 @@ export async function writeDigest(deps: DigestDeps, repoId: string, input: Diges
     return digest;
   } catch (err) {
     if (err instanceof DigestError && err.usage?.costUsd) await deps.store.recordSpend(repoId, err.usage.costUsd, now().toISOString());
-    throw err;
+    // A refused key, no credit or an outage is a failed digest with a reason, like failed checks.
+    throw err instanceof LlmApiError ? new DigestError(err.message) : err;
   }
 }
 

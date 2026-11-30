@@ -29,6 +29,9 @@ export interface LlmResponse {
   stopReason: string | null;
 }
 
+/** The model's API refused or couldn't take a request: a refused key, no credit, an outage. The message says which. */
+export class LlmApiError extends Error {}
+
 export interface LlmClient {
   readonly model: string;
   complete(request: LlmRequest): Promise<LlmResponse>;

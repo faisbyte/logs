@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { enableCost, FakeLlmClient, InMemorySummaryStore } from '@digest/core';
+import { enableCost, FakeLlmClient, InMemorySummaryStore, LlmApiError } from '@digest/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { contextItem } from '../../core/test/shared/context-contract.js';
 import { payloadFor } from '../../core/test/shared/store-contract.js';
@@ -38,6 +38,15 @@ describe('digest server HTTP API', () => {
   it('answers a health check', async () => {
     const { call } = await start();
     expect((await call('/healthz')).status).toBe(200);
+  });
+
+  it('logs why a request failed unexpectedly, and tells the caller only "internal error"', async () => {
+    const { store, token, call, logs } = await start();
+    store.digests = () => Promise.reject(new Error('the database went away'));
+    const res = await call(`/v1/digests?repoId=${encodeURIComponent(REPO)}`, { token });
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: 'internal error' });
+    expect(logs).toContain('GET /v1/digests 500: Error: the database went away');
   });
 
   it('accepts a push (201), treats a repeat as unchanged (200), and refuses a changed one (409)', async () => {
@@ -410,6 +419,17 @@ describe('digest server HTTP API', () => {
       expect(list.digests.map((d: { id: string; markdown?: string }) => [d.id, d.markdown])).toEqual([[report.digest.id, undefined]]);
       const one = await call(`/v1/digests/${report.digest.id}?repoId=${encodeURIComponent(REPO)}`, { token: reader });
       expect((await one.json()).digest.markdown).toBe(report.digest.markdown);
+    });
+
+    it('says why a report could not be written when the model API refuses it, instead of "internal error"', async () => {
+      const refused = new FakeLlmClient(() => {
+        throw new LlmApiError('Anthropic refused the API key in ANTHROPIC_API_KEY.');
+      }, 'claude-sonnet-5-5');
+      const { store, push, call } = await start({ llm: refused, model: 'claude-sonnet-5-5', defaultCapUsd: 10 });
+      await push(payloadFor());
+      const made = await call('/v1/reports', { method: 'POST', token: await readerOf(store), body });
+      expect(made.status).toBe(502);
+      expect(await made.json()).toEqual({ status: 'failed', reason: 'Anthropic refused the API key in ANTHROPIC_API_KEY.' });
     });
 
     it('tells a reader what a report would cost and where the cap stands, before writing it (DECISIONS.md D92)', async () => {
