@@ -1764,3 +1764,10 @@ Option B. Logout that really revokes and a 12-hour blast radius are worth one sm
   - A digest or report that hits one fails like one that failed its checks: the reason is shown, with status 502, instead of "internal error".
   - Any unexpected failure is still "internal error" to the caller, but the server's request log line now ends with the error's name and message. No request content is logged.
 - **Why:** the owner couldn't tell a revoked key from a bug. The person running the server needs the cause; the caller doesn't.
+
+## D117. A group's sections are joined, not refused (2026-11-30)
+
+- **Found:** the Sprint 1 report failed its checks twice. One session covered both LOGS-1 (Session parsing) and LOGS-2 (Secret redaction), so they form one group (D66), listed on one line. The model wrote a section for each, as two different features invite, and did it again after being told not to. The same happened for LOGS-4/5 and LOGS-6/7.
+- **Why not force it:** the SDK's structured-output helper keeps only types; an allowed-keys list ends up in the field's description, where it is a hint, not a rule.
+- **Decision:** a group may get several sections. When rendered they're joined under the group's one heading, in the model's order: the "achieved" texts, then the AI sentences, each once; key decisions listed once each. A reply with one section per group renders exactly as before, so the prompt and its version are unchanged and cached reports stay valid. A key not in the input, or a group with no section, still fails the checks.
+- **Why:** the reader gets one section per group, as D66 intended, and the report no longer fails (and costs a retry) over how the model split the text.

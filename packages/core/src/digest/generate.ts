@@ -75,14 +75,12 @@ export function checkDigest(out: DigestOutput, input: DigestInput): string[] {
   const keys = new Set(leadOf.keys());
   const projects = new Set([...keys].map((k) => k.split('-')[0]!));
   const errors: string[] = [];
-  // Group lead → the key the section used.
-  const seen = new Map<string, string>();
+  // The groups with a section. A group may get several (one per key, say): they are joined when rendered (D117).
+  const seen = new Set<string>();
   for (const t of out.tickets) {
     const lead = leadOf.get(t.key);
     if (!lead) errors.push(`tickets: ${t.key} is not in the input`);
-    else if (seen.get(lead) === t.key) errors.push(`tickets: ${t.key} has more than one section`);
-    else if (seen.has(lead)) errors.push(`tickets: ${t.key} shares a section with ${seen.get(lead)}; write one section for the group`);
-    else seen.set(lead, t.key);
+    else seen.add(lead);
   }
   for (const t of input.tickets) if (!seen.has(t.key)) errors.push(`tickets: no section for ${t.key}`);
   for (const [path, text] of strings(out)) {
@@ -114,10 +112,13 @@ export function renderDigest(out: DigestOutput | null, input: DigestInput): stri
   if (shared) lines.push(`**AI involvement: ${shared} for every ticket.** ${PLAIN_LEVEL[shared]}`, '');
   const leadOf = groupLeads(input);
   for (const t of input.tickets) {
-    const section = out.tickets.find((s) => leadOf.get(s.key) === t.key)!;
-    lines.push(`## ${t.keys.map((k, i) => `${k}${t.titles[i] ? `: ${t.titles[i]}` : ''}`).join(' · ')}`, '', section.achieved, '');
-    if (!shared) lines.push(`**AI involvement: ${t.aiInvolvement}.** ${section.aiInvolvement}`, '');
-    if (section.keyDecisions.length) lines.push('**Key decisions:**', '', ...section.keyDecisions.map((d) => `- ${d}`), '');
+    // Every section the model wrote for this group, in its order, joined into one (D117).
+    const sections = out.tickets.filter((s) => leadOf.get(s.key) === t.key);
+    const join = (texts: string[]) => [...new Set(texts)].join(' ');
+    const decisions = [...new Set(sections.flatMap((s) => s.keyDecisions))];
+    lines.push(`## ${t.keys.map((k, i) => `${k}${t.titles[i] ? `: ${t.titles[i]}` : ''}`).join(' · ')}`, '', join(sections.map((s) => s.achieved)), '');
+    if (!shared) lines.push(`**AI involvement: ${t.aiInvolvement}.** ${join(sections.map((s) => s.aiInvolvement))}`, '');
+    if (decisions.length) lines.push('**Key decisions:**', '', ...decisions.map((d) => `- ${d}`), '');
   }
   if (out.otherWork) lines.push('## Other work', '', out.otherWork, '');
   if (out.risksAndOpenQuestions.length) lines.push('## Risks and open questions', '', ...out.risksAndOpenQuestions.map((r) => `- ${r}`), '');

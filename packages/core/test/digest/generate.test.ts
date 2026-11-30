@@ -198,8 +198,56 @@ describe('tickets that share exactly the same work (DECISIONS.md D66)', () => {
     expect(digest.markdown).toContain('## LOGS-4: Developer review · LOGS-5: Shared team store\n\nReview and the shared store were built.');
     expect(digest.markdown.match(/Review and the shared store were built\./g)).toHaveLength(2); // overview and one section, not two
     expect(llm.requests[0]!.messages[0]!.content).toContain('Ticket LOGS-4: Developer review, LOGS-5: Shared team store (AI involvement overall: heavy): W2');
-    expect(checkDigest({ ...out, tickets: [...out.tickets, { ...out.tickets[1]!, key: 'LOGS-5' }] }, input)).toContain('tickets: LOGS-5 shares a section with LOGS-4; write one section for the group');
     expect(checkDigest({ ...out, tickets: [out.tickets[0]!, { ...out.tickets[1]!, key: 'LOGS-5' }] }, input)).toEqual([]);
+  });
+
+  it('joins the AI sentences of a group the same way when levels differ between tickets', async () => {
+    const store = new InMemorySummaryStore();
+    await store.push(alice, payloadFor({ sessionId: 'p2', ticketRefs: ['LOGS-4', 'LOGS-5'], branch: 'main', aiInvolvement: 'heavy' }));
+    await store.push(alice, payloadFor({ sessionId: 'p3', ticketRefs: ['LOGS-8'], branch: 'main', aiInvolvement: 'light' }));
+    const input = digestInput(await ticketReport(store, REPO, { from: '2026-03-01T00:00:00.000Z', to: '2026-04-01T00:00:00.000Z' }));
+    const section = (key: string, aiInvolvement: string) => ({ key, achieved: `${key} done.`, aiInvolvement, keyDecisions: [] });
+    const out: DigestOutput = {
+      overview: 'Work was done.',
+      tickets: [section('LOGS-4', 'AI wrote the review screens.'), section('LOGS-5', 'AI wrote the store.'), section('LOGS-8', 'AI answered questions.')],
+      otherWork: null,
+      risksAndOpenQuestions: [],
+    };
+    const digest = await generateDigest(input, llmWith(out), { now });
+    expect(digest.markdown).toContain('**AI involvement: heavy.** AI wrote the review screens. AI wrote the store.\n');
+  });
+
+  it('joins sections the model wrote for each key of a group under the group heading, in its order, instead of failing', async () => {
+    const input = await shared();
+    const decision = 'Developers review a summary before it is shared, because a summary can be wrong.';
+    const out: DigestOutput = {
+      overview: 'Review and the shared store were built.',
+      tickets: [
+        { key: 'LOGS-3', achieved: 'Summaries improved.', aiInvolvement: 'AI did most of it.', keyDecisions: [] },
+        { key: 'LOGS-4', achieved: 'Developers can now review their summaries.', aiInvolvement: 'AI wrote the review screens.', keyDecisions: [decision] },
+        { key: 'LOGS-5', achieved: 'Approved summaries go to one store for the team.', aiInvolvement: 'AI wrote the store.', keyDecisions: [decision, 'One store for the whole team, because the dashboard reads from it.'] },
+      ],
+      otherWork: null,
+      risksAndOpenQuestions: [],
+    };
+    expect(checkDigest(out, input)).toEqual([]);
+    expect(checkDigest({ ...out, tickets: [...out.tickets, out.tickets[2]!] }, input)).toEqual([]);
+    const llm = llmWith(out);
+    const digest = await generateDigest(input, llm, { now });
+    expect(digest.usage.requests).toBe(1);
+    expect(digest.markdown).toContain(
+      [
+        '## LOGS-4: Developer review · LOGS-5: Shared team store',
+        '',
+        'Developers can now review their summaries. Approved summaries go to one store for the team.',
+        '',
+        '**Key decisions:**',
+        '',
+        `- ${decision}`,
+        '- One store for the whole team, because the dashboard reads from it.',
+        '',
+      ].join('\n'),
+    );
   });
 });
 
